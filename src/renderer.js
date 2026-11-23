@@ -4249,7 +4249,7 @@ function menuDefs() {
       c('updateLog', 'Registro de envio/download de atualização (log)'),
       c('devtools', 'Console do desenvolvedor (Ctrl+`)'),
       { head: 'Sobre' },
-      c('support', 'Apoiar o projeto… (um Monster)', { icon: 'assets/monster-icon.png' }), c('about', 'Sobre o TT Note'),
+      c('about', 'Sobre o TT Note'), c('support', 'Apoiar o projeto… (um Monster)', { icon: 'assets/monster-icon.png' }),
     ],
   };
 }

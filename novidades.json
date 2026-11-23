@@ -18,6 +18,10 @@
       {
         "tipo": "correção",
         "texto": "no estilo simplificado da barra, o menu ☰ agora abre os submenus em três níveis (por exemplo Arquivo → Grupos de abas) sem a lista de Arquivo sumir"
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "no menu Ajuda, \"Apoiar o projeto\" (o Monster) agora fica por último, depois de \"Sobre o TT Note\""
       }
     ]
   },
