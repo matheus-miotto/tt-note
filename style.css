@@ -950,3 +950,20 @@ body.ow-mode .cm-cursor, body.ow-mode .cm-cursor-primary { border-left: .6em sol
 #supportDlg .sp-qr { width: 190px; height: 190px; margin: 6px auto 4px; border-radius: 10px; overflow: hidden; background: #fff; }
 #supportDlg .sp-qr svg { display: block; width: 100%; height: 100%; }
 #supportDlg .sp-qrnote { text-align: center; font-size: 12px; opacity: .75; margin-bottom: 8px; }
+
+/* ── barra superior: completa (duas linhas) ou simplificada (uma linha) ── */
+#toolbar { display: flex; flex: none; align-items: center; height: 34px; padding: 0 8px; background: var(--bg2); border-bottom: 1px solid var(--line); user-select: none; }
+#toolbar[hidden] { display: none; }
+.tbtn { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 5px; color: var(--fg); cursor: default; flex: none; align-self: center; }
+.tbtn:hover, .tbtn.open { background: var(--hover); color: var(--strong); }
+.tbtn.off { opacity: .35; pointer-events: none; }
+.tbtn.run { color: #98c379; }
+.tbtn.run svg, .tbtn.stop svg { fill: currentColor; }
+.tbtn .ico, .tb-search .ico { display: flex; }
+.tb-sep { width: 1px; height: 18px; background: var(--line); margin: 0 6px; flex: none; align-self: center; }
+body.tb-compact #menubar { height: 40px; gap: 4px; padding-right: 4px; }
+body.tb-compact #menubar .mb.ham { padding: 0; }
+.tb-search { flex: 1 1 auto; min-width: 120px; max-width: 320px; margin: 0 auto; height: 28px; align-self: center; border-radius: 7px; background: var(--bg3); border: 1px solid var(--line); display: flex; align-items: center; gap: 8px; padding: 0 10px; color: var(--dim); cursor: default; overflow: hidden; white-space: nowrap; }
+.tb-search:hover { border-color: var(--accent); color: var(--fg); }
+.tb-search kbd { margin-left: auto; font: 11px 'Segoe UI', sans-serif; background: var(--bg2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--fg); }
+body.distraction #toolbar { display: none !important; }

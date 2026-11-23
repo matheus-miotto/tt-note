@@ -80,6 +80,7 @@ const DEFAULTS = {
   sqlKeywordCase: 'preserve', // preserve = mantém como está escrito; MAIÚSCULAS / minúsculas em Preferências
   autoLogOnPaste: true,
   debugMode: false,
+  topBar: 'full', // 'full' = duas linhas (menus + atalhos) · 'compact' = uma linha (menu ☰, setas e busca)
   language: '', // idioma do aplicativo: pt-BR, en, es ou pt-PT (vazio = o do Windows)
   sqlDialect: '',
   autoWrapWidth: 0,
@@ -186,6 +187,7 @@ function createWindow() {
   });
   Menu.setApplicationMenu(null);
   if (savedMaximized) win.maximize();
+  win.on('app-command', (_e, cmd) => { if (cmd === 'browser-backward') win.webContents.send('nav:cmd', -1); else if (cmd === 'browser-forward') win.webContents.send('nav:cmd', 1); }); // botões voltar/avançar do mouse
   win.on('resize', saveBoundsSoon);
   win.on('move', saveBoundsSoon);
   win.loadFile('index.html');

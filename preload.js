@@ -73,6 +73,7 @@ contextBridge.exposeInMainWorld('api', {
   serverOpenData: inv('server:openData'),
   serverOpenLog: inv('server:openLog'),
   translate: inv('translate:text'),
+  onNav: (cb) => ipcRenderer.on('nav:cmd', (_e, d) => cb(d)),
   debugSet: inv('debug:set'),
   debugLog: inv('debug:log'),
   debugOpen: inv('debug:open'),

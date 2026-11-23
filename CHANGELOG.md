@@ -3,6 +3,10 @@
 Formato da versão: `1.{melhorias}.{ajustes}` — melhoria = funcionalidade nova (zera os ajustes); ajuste = correção.
 Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 
+## 1.52.0 — 2026-11-23
+- **Novo:** botões voltar e avançar (Alt+← e Alt+→ e botões do mouse) para ir ao lugar onde você estava, como no Visual Studio
+- **Novo:** barra superior com dois estilos em Preferências: completa (menus e linha de atalhos) ou simplificada (menu ☰, setas e busca)
+
 ## 1.51.1 — 2026-11-19
 - **Correção:** os botões "Me dê sugestões" e "Me dê um elogio" da janela de apoio agora abrem o GitHub (o endereço do repositório não era completado)
 

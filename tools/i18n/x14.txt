@@ -1,0 +1,8 @@
+Voltar ao lugar anterior§Go back to the previous location§Volver a la ubicación anterior
+Avançar ao lugar seguinte§Go forward to the next location§Avanzar a la ubicación siguiente
+Barra superior§Top bar§Barra superior
+Completa (duas linhas: menus e atalhos)§Full (two rows: menus and shortcuts)§Completa (dos filas: menús y atajos)
+Simplificada (uma linha: menu ☰, setas e busca)§Simplified (one row: ☰ menu, arrows and search)§Simplificada (una fila: menú ☰, flechas y búsqueda)
+Buscar arquivos e comandos§Search files and commands§Buscar archivos y comandos
+Menu§Menu§Menú
+Abra um arquivo de código para rodar o build§Open a code file to run the build§Abre un archivo de código para ejecutar el build

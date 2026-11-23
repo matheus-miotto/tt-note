@@ -643,6 +643,7 @@ function onUpdate(u) {
     if (compareOn) scheduleDiff(); // comparando: atualiza as diferenças
   }
   if ((u.docChanged || u.selectionSet) && tab === active) updateStatus();
+  if (u.selectionSet && tab === active) navNote();
 }
 
 function reconf(tab, effects) {
@@ -797,6 +798,7 @@ async function saveSettingsObj(obj) {
 
 let debugSynced = null;
 function applySettings() {
+  layoutTopBar();
   if (debugSynced !== !!settings.debugMode) { // liga/desliga a gravação dos registros (debug.log) no processo principal
     const first = debugSynced === null; debugSynced = !!settings.debugMode;
     api.debugSet(debugSynced).then((f) => { if (!first) toast(debugSynced ? tr('Modo debug ligado: os registros ficam em {0}').replace('{0}', f) : tr('Modo debug desligado')); }).catch(() => {});
@@ -890,6 +892,7 @@ function activate(tab) {
   view.focus();
   if (cvShown) cv.focus();
   persist();
+  navNote();
 }
 
 function createPane(tab, atIndex = panes.length) {
@@ -3610,6 +3613,8 @@ function closeGraph() { graphOn = false; $('graph').hidden = true; if (active) v
 const COMMANDS = {
   language: ['Idioma do aplicativo…', '', () => pickLanguage()],
   palette: ['Paleta de comandos', 'ctrl+shift+p', () => commandPalette()],
+  navBack: ['Voltar ao lugar anterior', 'alt+left', () => navGo(-1)],
+  navForward: ['Avançar ao lugar seguinte', 'alt+right', () => navGo(1)],
   goto: ['Ir para arquivo (Goto Anything)', 'ctrl+p', gotoAnything],
   gotoSymbol: ['Ir para título/símbolo', 'ctrl+r', gotoSymbol],
   gotoLine: ['Ir para linha', 'ctrl+g', gotoLinePrompt],
@@ -4166,7 +4171,7 @@ function menuDefs() {
     ],
     'Ir para': [
       c('pinsPanel', 'Linhas fixadas: ver todas… (Ctrl+Alt+Shift+P)'), c('switchTab', 'Ir para aba aberta…'), c('goto', 'Ir para arquivo…'), e('gotoSymbol', 'Ir para título / símbolo…'), e('gotoLine', 'Ir para linha…'), e('followLink', 'Abrir [[link]] sob o cursor'), S,
-      c('dailyNote', 'Nota diária'), S, c('nextTab', 'Próxima aba'), c('prevTab', 'Aba anterior'), { label: 'Ir para a aba número', sub: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => c('gotoTab' + i, `Aba ${i}`)) },
+      c('dailyNote', 'Nota diária'), S, c('navBack', 'Voltar ao lugar anterior'), c('navForward', 'Avançar ao lugar seguinte'), c('nextTab', 'Próxima aba'), c('prevTab', 'Aba anterior'), { label: 'Ir para a aba número', sub: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => c('gotoTab' + i, `Aba ${i}`)) },
     ],
     Projeto: [
       c('newProject', 'Novo projeto…'), c('openFolder', 'Adicionar pasta como projeto…'), c('closeProject', 'Fechar projeto atual'), c('reloadFolder', 'Recarregar projetos'), S,
@@ -4196,6 +4201,7 @@ function menuDefs() {
       tog('Modo debug (grava os registros de erros em arquivo até você desligar)', 'debugMode', false),
       { label: 'Abrir a pasta dos registros de debug', run: () => api.debugOpen('dir') },
       { label: 'Abrir o registro de debug (debug.log)', run: () => api.debugOpen('file') },
+      { label: 'Barra superior', sub: [opt('Completa (duas linhas: menus e atalhos)', 'topBar', 'full'), opt('Simplificada (uma linha: menu ☰, setas e busca)', 'topBar', 'compact')] },
       { label: 'Tipo das novas guias', sub: [opt('Markdown (.md)', 'newTabType', 'md'), opt('Texto (.txt)', 'newTabType', 'txt')] },
       { label: 'Canvas: fonte', sub: CANVAS_FONTS.map(([l, f]) => opt(l, 'canvasFont', f)) },
       { label: 'Canvas: colar texto (⌗)', sub: [opt('Automático (detecta quando precisa preservar espaços)', 'canvasPasteMode', 'auto'), opt('Sempre preservar espaços e quebras (⌗ ligado)', 'canvasPasteMode', 'always'), opt('Nunca (Markdown normal, ⌗ desligado)', 'canvasPasteMode', 'never')] },
@@ -4253,14 +4259,134 @@ function openMenu(name, anchor) {
   fillMenu($('menu'), menuDefs()[name], r.left, r.bottom);
 }
 
+/* ───────────── barra superior: ícones, voltar/avançar e os dois estilos (completa / simplificada) ───────────── */
+const TB_ICONS = {
+  back: ['M19 12H5', 'M12 19l-7-7 7-7'], fwd: ['M5 12h14', 'M12 5l7 7-7 7'],
+  menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
+  newf: ['M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z', 'M14 3v5h5', 'M12 11v6', 'M9 14h6'],
+  open: ['M5 19h13a2 2 0 0 0 2-2l1-7H8l-3 9z', 'M5 19a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v2'],
+  save: ['M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M7 3v5h8V3', 'M7 21v-7h10v7'],
+  cut: ['M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M20 4L8.12 15.88', 'M14.47 14.48L20 20', 'M8.12 8.12L12 12'],
+  copy: ['M11 9h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z', 'M5 15H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1'],
+  paste: ['M9 4h6v3H9z', 'M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2'],
+  undo: ['M9 14L4 9l5-5', 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11'], redo: ['M15 14l5-5-5-5', 'M20 9H9.5a5.5 5.5 0 0 0 0 11H13'],
+  find: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M21 21l-4.35-4.35'],
+  json: ['M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1', 'M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1'],
+  wrap: ['M3 6h18', 'M3 12h15a3 3 0 1 1 0 6h-4', 'M16 16l-2 2 2 2', 'M3 18h7'],
+  eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
+  split: ['M3 4h18v16H3z', 'M12 4v16'], board: ['M3 3h7v9H3z', 'M14 3h7v5h-7z', 'M14 12h7v9h-7z', 'M3 16h7v5H3z'],
+  play: ['M6 4l14 8-14 8z'], stop: ['M6 6h12v12H6z'],
+};
+function svgIcon(name, size = 16) {
+  const s = document.createElement('span'); s.className = 'ico';
+  s.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(TB_ICONS[name] || []).map((d) => `<path d="${d}"/>`).join('')}</svg>`;
+  return s;
+}
+
+// ── voltar / avançar (como no Visual Studio): guarda os lugares por onde você passou (aba + linha) ──
+const nav = { list: [], i: -1, busy: false };
+const NAV_JUMP = 10; // pulo de pelo menos 10 linhas (ou troca de aba) vira um novo lugar; andar de linha em linha não
+function navLoc() {
+  if (!active) return null;
+  const ln = view && !active.srv && !isCanvas(active) ? view.state.doc.lineAt(view.state.selection.main.head).number : 0;
+  return { tab: active, path: active.path, untitled: !!active.untitled, line: ln };
+}
+function navNote() {
+  if (nav.busy || !active) return;
+  const here = navLoc(); const cur = nav.list[nav.i];
+  if (!cur) { nav.list = [here]; nav.i = 0; }
+  else if (cur.tab !== here.tab || Math.abs(cur.line - here.line) >= NAV_JUMP) {
+    nav.list.length = nav.i + 1; nav.list.push(here);
+    if (nav.list.length > 100) nav.list.shift();
+    nav.i = nav.list.length - 1;
+  } else cur.line = here.line;
+  navUi();
+}
+function navUi() {
+  $('navBack')?.classList.toggle('off', nav.i <= 0);
+  $('navFwd')?.classList.toggle('off', nav.i >= nav.list.length - 1);
+}
+function navReset() { nav.list = []; nav.i = -1; navNote(); }
+async function navGo(d) {
+  if (nav.busy) return;
+  nav.busy = true;
+  try {
+    let j = nav.i + d;
+    while (j >= 0 && j < nav.list.length) {
+      const e = nav.list[j];
+      let tab = tabs.includes(e.tab) ? e.tab : (!e.untitled ? tabs.find((t) => t.path === e.path) : null);
+      if (!tab && !e.untitled && e.path) { try { await openFile(e.path); } catch { /* arquivo sumiu */ } tab = tabs.find((t) => t.path === e.path); }
+      if (tab) {
+        e.tab = tab;
+        if (tab !== active) activate(tab);
+        if (e.line && view && !active.srv && !isCanvas(active)) {
+          const pos = view.state.doc.line(Math.min(e.line, view.state.doc.lines)).from;
+          view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) });
+          view.focus();
+        }
+        nav.i = j; return;
+      }
+      nav.list.splice(j, 1);
+      if (d < 0) { nav.i--; j--; }
+    }
+  } finally { nav.busy = false; navUi(); }
+}
+try { api.onNav((d) => navGo(d)); } catch { /* sem o botão do mouse */ }
+
+let tbMode = '', tbRight = [];
+function tbBtn(icon, id, o = {}) {
+  const b = el('div', 'tbtn' + (o.cls ? ' ' + o.cls : ''));
+  b.append(svgIcon(icon)); b.setAttribute('role', 'button');
+  b.onmouseenter = () => { const lab = tr(o.label || COMMANDS[id][0]); const k = fmtKey(keyOf(o.keyId || id)); b.title = lab + (k ? ` (${k})` : ''); };
+  b.onclick = () => { closeMenus(); (o.run || COMMANDS[id][2])(); };
+  return b;
+}
+function layoutTopBar(force) {
+  const mode = settings.topBar === 'compact' ? 'compact' : 'full';
+  if (!force && mode === tbMode) return;
+  tbMode = mode;
+  closeMenus();
+  const bar = $('menubar'), tb = $('toolbar');
+  for (const ch of [...bar.children]) if (ch.id !== 'logo' && !tbRight.includes(ch)) ch.remove();
+  document.body.classList.toggle('tb-compact', mode === 'compact');
+  tb.textContent = ''; tb.hidden = mode === 'compact';
+  if (tbRight[0]) tbRight[0].hidden = mode === 'compact'; // no estilo simplificado a busca ocupa o espaço do meio
+  const add = (n) => bar.insertBefore(n, tbRight[0] || null);
+  const back = tbBtn('back', 'navBack'); back.id = 'navBack';
+  const fwd = tbBtn('fwd', 'navForward'); fwd.id = 'navFwd';
+  if (mode === 'compact') {
+    const ham = tbBtn('menu', null, { label: 'Menu', cls: 'mb ham', run: () => {} });
+    ham.onclick = () => {
+      if (ham.classList.contains('open')) return closeMenus();
+      closeMenus(); menuName = '__ham'; ham.classList.add('open');
+      const r = ham.getBoundingClientRect();
+      fillMenu($('menu'), Object.entries(menuDefs()).map(([n, items]) => ({ label: n, sub: items })), r.left, r.bottom);
+    };
+    const srch = el('div', 'tb-search');
+    srch.append(svgIcon('find'), el('span', '', tr('Buscar arquivos e comandos')), el('kbd', '', 'Ctrl+P'));
+    srch.onclick = () => { closeMenus(); COMMANDS.goto[2](); };
+    add(ham); add(el('div', 'tb-sep')); add(back); add(fwd); add(srch);
+  } else {
+    for (const name of Object.keys(menuDefs())) {
+      const b = el('div', 'mb', name);
+      b.onclick = () => (menuName === name ? closeMenus() : openMenu(name, b));
+      b.onmouseenter = () => { if (menuName && menuName !== name) openMenu(name, b); };
+      add(b);
+    }
+    const S = () => el('div', 'tb-sep');
+    tb.append(back, fwd, S(),
+      tbBtn('newf', 'newUntitled'), tbBtn('open', 'openFile'), tbBtn('save', 'save'), S(),
+      tbBtn('cut', 'cut'), tbBtn('copy', 'copy'), tbBtn('paste', 'paste'), tbBtn('undo', 'undo'), tbBtn('redo', 'redo'), S(),
+      tbBtn('find', 'find'), tbBtn('json', 'formatJson'), tbBtn('wrap', 'toggleWrap'), tbBtn('eye', 'preview'), S(),
+      tbBtn('split', 'openBeside'), tbBtn('board', 'newCanvas'), S(),
+      tbBtn('play', 'bold', { label: 'Build: rodar este arquivo', cls: 'run', run: () => { if (!active || !view || isCanvas(active) || active.srv) return toast('Abra um arquivo de código para rodar o build'); runBuild(); } }),
+      tbBtn('stop', 'buildStopCmd', { cls: 'stop' }));
+  }
+  navUi();
+}
+
 function renderMenubar() {
   const bar = $('menubar');
-  for (const name of Object.keys(menuDefs())) {
-    const b = el('div', 'mb', name);
-    b.onclick = () => (menuName === name ? closeMenus() : openMenu(name, b));
-    b.onmouseenter = () => { if (menuName && menuName !== name) openMenu(name, b); };
-    bar.append(b);
-  }
   // botão "Novidades" no canto direito da barra de menus (com um pontinho enquanto há versão não vista)
   const nb = el('div', 'mb news-btn');
   nb.id = 'btnNews';
@@ -4272,7 +4398,7 @@ function renderMenubar() {
   const lb = el('div', 'mb lang-btn'); // botão do idioma (bandeira) no canto direito
   lb.id = 'langBtn'; lb.title = 'Idioma do aplicativo'; lb.innerHTML = flagHtml(getLang());
   lb.onclick = () => pickLanguage();
-  onLang((id) => { try { api.setLang(id); } catch { /* sem processo principal */ } lb.innerHTML = flagHtml(id); for (const t of tabs) reconf(t, [phrasesComp.reconfigure(phrasesExt())]); updateStatus(); });
+  onLang((id) => { try { api.setLang(id); } catch { /* sem processo principal */ } lb.innerHTML = flagHtml(id); layoutTopBar(true); for (const t of tabs) reconf(t, [phrasesComp.reconfigure(phrasesExt())]); updateStatus(); });
   nb.onclick = () => showNews();
   const ub = el('div', 'mb upd-btn');
   ub.id = 'updBtn';
@@ -4286,6 +4412,8 @@ function renderMenubar() {
   pb.onclick = () => { if (!pubBusy) { pb.hidden = true; clearTimeout(pubTimer); } };
   const spc = el('div'); spc.style.flex = '1 1 auto'; // empurra tudo para a direita: atualizar/progresso, bandeira e Novidades ficam juntos e fixos
   bar.append(spc, pb, ub, lb, nb);
+  tbRight = [spc, pb, ub, lb, nb];
+  layoutTopBar(true);
   // clicar nos menus não tira o foco do editor (copiar/colar etc. continuam funcionando)
   for (const id of ['menubar', 'menu', 'submenu']) $(id).addEventListener('mousedown', (e) => e.preventDefault());
   document.addEventListener('mousedown', (e) => { if (!e.target.closest?.('#menubar, #menu, #submenu')) closeMenus(); });
@@ -4679,5 +4807,6 @@ window.addEventListener('focus', () => {
     if (!noNews) setTimeout(() => supportAuto(), 9000);
   } catch (e) { console.error(e); }
   for (const p of await api.launchFiles()) await openPath(p); // arquivos passados pelo Windows ("Abrir com…")
+  navReset(); // o histórico de voltar/avançar começa depois de restaurar a sessão
   window.__tt = { shared, allPins, pinsDebug: () => ({ stored: storedEntries().map((e) => [e.path, e.pins]) }), get view() { return view; }, setSetting, showNews, tabs, panes, selectedTabs, showSideBySide, openBeside, singlePane, reopenClosed, closedStack, setCompare, refreshDiff, gotoDiff, paneOf, stateOf, idx, roots, groups, wrapLine, reflowText, setAutoWrap, wrapWidth, assignTab, findGroup, groupNames, saveGroup, deleteGroup, renderOpenFiles, tabsOfGroup, saveTab, newUntitled, COMMANDS, loadWorkspace, openFile, setLanguage, importSublime, resolveWiki, jumpToFragment, tabName, openWiki, dailyNote, fmtDate, get root() { return root; }, get active() { return active; } };
 })();

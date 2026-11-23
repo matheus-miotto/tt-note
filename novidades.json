@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.52.0",
+    "date": "2026-11-23",
+    "items": [
+      {
+        "tipo": "novo",
+        "texto": "botões voltar e avançar (Alt+← e Alt+→ e botões do mouse) para ir ao lugar onde você estava, como no Visual Studio"
+      },
+      {
+        "tipo": "novo",
+        "texto": "barra superior com dois estilos em Preferências: completa (menus e linha de atalhos) ou simplificada (menu ☰, setas e busca)"
+      }
+    ]
+  },
+  {
     "version": "1.51.1",
     "date": "2026-11-19",
     "items": [
