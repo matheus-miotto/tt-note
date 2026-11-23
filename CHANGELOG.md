@@ -8,7 +8,7 @@ Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 - **Novo:** barra superior com dois estilos em Preferências: completa (menus e linha de atalhos) ou simplificada (menu ☰, setas e busca)
 - **Novo:** menus reorganizados por processo, com um subtítulo em cada grupo: novos menus Formatar, Navegar (junta Localizar e Ir para) e Compartilhar
 - **Correção:** no estilo simplificado da barra, o menu ☰ agora abre os submenus em três níveis (por exemplo Arquivo → Grupos de abas) sem a lista de Arquivo sumir
-- **Melhoria:** no menu Ajuda, "Apoiar o projeto" (o Monster) agora fica por último, depois de "Sobre o TT Note"
+- **Melhoria:** no menu Ajuda, "Apoiar o projeto" fica por último, com a latinha do Monster no fim do texto
 
 ## 1.51.1 — 2026-11-19
 - **Correção:** os botões "Me dê sugestões" e "Me dê um elogio" da janela de apoio agora abrem o GitHub (o endereço do repositório não era completado)

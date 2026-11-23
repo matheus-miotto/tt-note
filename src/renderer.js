@@ -4272,7 +4272,7 @@ function fillMenu(box, items, x, y) {
     const row = el('div', 'ci' + (off ? ' off' : ''));
     const label = (it.checked === undefined ? '' : it.checked ? '✓ ' : '  ') + it.label;
     const ml = el('span', 'ml', label);
-    if (it.icon) { const ic = document.createElement('img'); ic.className = 'mi-ico'; ic.src = it.icon; ic.alt = ''; ml.prepend(ic); }
+    if (it.icon) { const ic = document.createElement('img'); ic.className = 'mi-ico'; ic.src = it.icon; ic.alt = ''; ml.append(ic); }
     row.append(ml, el('span', 'mk', it.sub ? '▸' : it.hint ?? (it.id ? fmtKey(keyOf(it.id)) : '')));
     if (it.sub) {
       const next = box.id === 'menu' ? 'submenu' : 'submenu2'; // o menu ☰ do estilo simplificado tem 3 níveis: ☰ → Arquivo → Grupos de abas
