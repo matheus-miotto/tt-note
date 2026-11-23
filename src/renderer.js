@@ -4103,9 +4103,92 @@ function menuDefs() {
   const S = '-';
   return {
     Arquivo: [
-      c('newUntitled', 'Novo arquivo'), c('newCanvas', 'Novo canvas'), c('newNote', 'Nova nota na pasta do projeto…'), c('openFile', 'Abrir arquivo…'), c('openRecent', 'Abrir recente…'), S,
-      c('newProject', 'Novo projeto…'), c('openFolder', 'Adicionar pasta como projeto…'), c('openRecentFolder', 'Abrir projeto recente…'), c('closeProject', 'Fechar projeto atual'), S,
+      { head: 'Novo e abrir' },
+      c('newUntitled', 'Novo arquivo'), c('newCanvas', 'Novo canvas'), c('openFile', 'Abrir arquivo…'), c('openRecent', 'Abrir recente…'),
+      { head: 'Salvar' },
+      e('save', 'Salvar'), e('saveAs', 'Salvar como…'), c('saveAll', 'Salvar tudo'),
+      { head: 'Abas' },
+      e('closeTab', 'Fechar aba'), c('reopenClosed', 'Reabrir aba fechada'),
       { label: 'Grupos de abas', sub: [c('newGroup', 'Novo grupo…'), e('groupTab', 'Agrupar aba atual…'), e('ungroupTab', 'Tirar aba do grupo'), c('saveGroup', 'Salvar grupo em pastas…')] },
+      { head: 'Importar e exportar' },
+      { label: 'Importar', sub: [c('importSublime', 'Do Sublime Text…'), c('importObsidian', 'Do Obsidian (abrir cofre)…')] },
+      { label: 'Exportar a guia', sub: [e('exportPdf', 'PDF (.pdf)…'), e('exportDocx', 'Word (.docx)…')] },
+      { head: 'Encerrar' },
+      c('quit', 'Sair', { hint: 'Alt+F4' }), c('quitDiscard', 'Sair e descartar não salvos…'),
+    ],
+    Editar: [
+      { head: 'Histórico' },
+      e('undo', 'Desfazer', 'Ctrl+Z'), e('redo', 'Refazer', 'Ctrl+Y'),
+      { head: 'Área de transferência' },
+      e('cut', 'Recortar', 'Ctrl+X'), e('copy', 'Copiar', 'Ctrl+C'), e('paste', 'Colar', 'Ctrl+V'),
+      { head: 'Texto' },
+      { label: 'Selecionar', sub: [e('selectLine', 'Selecionar linha'), e('selectNext', 'Selecionar próxima ocorrência', 'Ctrl+D'), e('selectAllMatches', 'Selecionar todas as ocorrências', 'Alt+F3'), e('splitLines', 'Dividir seleção em linhas'), e('selectAll', 'Selecionar tudo', 'Ctrl+A'), S, e('selectBrackets', 'Conteúdo dos colchetes / parênteses'), e('expandScope', 'Expandir para o bloco')] },
+      { label: 'Linha', sub: [e('duplicateLine', 'Duplicar linha'), e('deleteLine', 'Apagar linha'), e('moveLineUp', 'Mover para cima'), e('moveLineDown', 'Mover para baixo'), e('joinLines', 'Juntar linhas'), S, e('insertLineBefore', 'Inserir linha acima'), e('insertLineAfter', 'Inserir linha abaixo'), e('deleteToEol', 'Apagar até o fim da linha'), e('deleteToBol', 'Apagar até o começo da linha'), S, e('sortLines', 'Ordenar linhas'), e('sortLinesNoCase', 'Ordenar (ignora maiúsculas)'), e('sortLinesCase', 'Ordenar (diferencia maiúsculas)'), e('reverseLines', 'Inverter a ordem'), e('uniqueLines', 'Remover repetidas'), e('shuffleLines', 'Embaralhar')] },
+      e('toggleComment', 'Comentar / descomentar'), e('blockComment', 'Comentário de bloco'),
+      e('transpose', 'Trocar as duas letras ao redor do cursor'),
+      { head: 'Inserir' },
+      e('tasksFromLines', 'Linhas selecionadas → tarefas (checkbox)', 'Ctrl+K Ctrl+X'), e('pollInsert', 'Inserir enquete… (uma ou várias escolhas)'),
+      { label: 'Snippets', sub: [c('snippetInsert', 'Inserir snippet…'), e('snippetNew', 'Criar snippet com a seleção…')] },
+    ],
+    Formatar: [
+      { head: 'Código e dados' },
+      e('formatAuto', 'Formatar (detecta o tipo)'),
+      { label: 'Formatar como…', sub: [e('formatJson', 'JSON'), e('formatXml', 'XML'), e('formatSql', 'SQL'), e('formatJs', 'JavaScript'), e('formatCss', 'CSS'), e('formatHtml', 'HTML')] },
+      { label: 'Compactar em uma linha', sub: [e('minifyJson', 'JSON'), e('linearXml', 'XML'), e('compactSql', 'SQL')] },
+      e('formatLog', 'Formatar log (SQL e JSON em blocos)', 'Ctrl+Alt+L'),
+      { head: 'Texto' },
+      { label: 'Maiúsculas / minúsculas', sub: [e('upper', 'Maiúsculas'), e('lower', 'Minúsculas'), e('titleCase', 'Maiúscula Em Cada Palavra'), e('swapCase', 'Inverter')] },
+      { label: 'Indentação', sub: [e('toSpaces', 'Converter para espaços'), e('toTabs', 'Converter para tabs')] },
+      { label: 'Markdown', sub: [e('bold', 'Negrito'), e('italic', 'Itálico')] },
+    ],
+    Navegar: [
+      { head: 'Buscar' },
+      e('find', 'Localizar / substituir…', 'Ctrl+F'), c('findInFiles', 'Buscar em arquivos…'),
+      { head: 'Ir para' },
+      c('goto', 'Ir para arquivo…'), c('switchTab', 'Ir para aba aberta…'), e('gotoSymbol', 'Ir para título / símbolo…'), e('gotoLine', 'Ir para linha…'), e('gotoBracket', 'Ir para o colchete correspondente'), e('followLink', 'Abrir [[link]] sob o cursor'),
+      { head: 'Voltar e abas' },
+      c('navBack', 'Voltar ao lugar anterior'), c('navForward', 'Avançar ao lugar seguinte'), c('nextTab', 'Próxima aba'), c('prevTab', 'Aba anterior'), { label: 'Ir para a aba número', sub: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => c('gotoTab' + i, `Aba ${i}`)) },
+      { head: 'Marcadores' },
+      c('dailyNote', 'Nota diária'), c('pinsPanel', 'Linhas fixadas: ver todas… (Ctrl+Alt+Shift+P)'), e('pinLine', 'Fixar / desafixar a linha (📌)', 'Ctrl+Alt+P'),
+    ],
+    Exibir: [
+      { head: 'Painéis' },
+      c('sidebar', 'Barra lateral', { checked: !$('sidebar').hidden }),
+      { label: 'Blocos da barra lateral', sub: [
+        { label: 'Bloco "Arquivos abertos"', checked: secState().open !== false, run: () => { saveSec({ open: secState().open === false }); applySections(); } },
+        { label: 'Bloco "Projetos"', checked: secState().proj !== false, run: () => { saveSec({ proj: secState().proj === false }); applySections(); } },
+        { label: 'Bloco "Compartilhado"', checked: secState().sharedOff !== true, run: () => { saveSec({ sharedOff: secState().sharedOff !== true }); applySections(); } },
+      ] },
+      { label: 'Barra de abas no topo', checked: isOn('tabBar', false), run: () => setSetting('tabBar', !isOn('tabBar', false)) }, c('backlinks', 'Backlinks e links', { checked: !$('right').hidden }),
+      c('preview', 'Preview Markdown lateral', { checked: !$('preview').hidden }), c('graph', 'Visão de grafo'),
+      { head: 'Janelas e código' },
+      { label: 'Lado a lado / comparar', sub: [
+        c('compareTabs', 'Comparar abas…'), c('openBeside', 'Abrir aba ao lado…'), S,
+        { label: 'Uma coluna', run: () => singlePane() }, c('columns2', 'Duas colunas'), c('columns3', 'Três colunas'), S,
+        c('nextDiff', 'Próxima diferença'), c('prevDiff', 'Diferença anterior'),
+        { label: 'Rolagem sincronizada', checked: syncOn, run: () => { syncOn = !syncOn; renderCompareBar(); } },
+        c('stopCompare', 'Sair da comparação'),
+      ] },
+      { label: 'Dobrar código', sub: [...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => e('fold' + i, `Dobrar nível ${i}`)), S, e('unfoldAllCmd', 'Desdobrar tudo')] },
+      { head: 'Editor' },
+      c('toggleWrap', 'Quebra de linha (só nesta guia)', { checked: !!(active && wrapOn(active)) }), c('toggleMinimap', 'Minimap', { checked: isOn('minimap', false) }),
+      c('livePreview', 'Live Preview (Markdown renderizado)', { checked: isOn('livePreview', true) }),
+      c('toggleImgCap', 'Nome embaixo das imagens (nesta aba)', { needs: true, checked: !!(active && active.imgCap !== false) }),
+      { label: 'Mostrar espaços (●) e tabs (→)', sub: [opt('Nunca', 'drawWhitespace', 'none'), opt('Só no texto selecionado (padrão do Sublime)', 'drawWhitespace', 'selection'), opt('Sempre', 'drawWhitespace', 'all')] },
+      c('toggleSpell', 'Corretor ortográfico', { checked: !!settings.spellcheck }),
+      { head: 'Arquivo atual' },
+      e('setSyntax', 'Sintaxe…'), e('encoding', 'Codificação / quebra de linha…'),
+      { head: 'Zoom e foco' },
+      c('fontBigger', 'Aumentar fonte'), c('fontSmaller', 'Diminuir fonte'), c('fontReset', 'Restaurar fonte'), c('distraction', 'Modo sem distração'),
+    ],
+    Projeto: [
+      { head: 'Projetos' },
+      c('newProject', 'Novo projeto…'), c('openFolder', 'Adicionar pasta como projeto…'), c('openRecentFolder', 'Abrir projeto recente…'), c('closeProject', 'Fechar projeto atual'), c('reloadFolder', 'Recarregar projetos'),
+      { head: 'Arquivos do projeto' },
+      c('newNote', 'Novo arquivo no projeto…'), c('newFolder', 'Nova pasta…'), e('renameNote', 'Renomear arquivo atual…'), e('deleteFile', 'Excluir arquivo atual (Lixeira)'),
+    ],
+    Compartilhar: [
+      { head: 'Notas compartilhadas' },
       c('sharedLogin', 'Compartilhado: entrar no servidor…'),
       { label: 'Servidor neste computador', sub: [
         c('serverStart', localSrv && localSrv.running ? '▶ Servidor rodando — iniciar (já está)' : '▶ Iniciar servidor'),
@@ -4115,103 +4198,59 @@ function menuDefs() {
         c('serverAutostart', 'Iniciar junto com o Windows', { checked: !!(localSrv && localSrv.autostart) }), S,
         { label: 'Abrir a pasta de dados', run: () => api.serverOpenData() }, { label: 'Ver o registro (server.log)', run: () => api.serverOpenLog() },
       ] },
-      { label: 'Notas flutuantes', sub: [c('newSticky', 'Nova nota (Ctrl+Alt+N)'), c('stickyFromSel', 'Enviar seleção / aba para uma nota'), c('stickyList', 'Abrir nota…'), c('stickyToggle', 'Mostrar / ocultar todas')] },
-      { label: 'Importar', sub: [c('importSublime', 'Do Sublime Text…'), c('importObsidian', 'Do Obsidian (abrir cofre)…')] }, S,
-      e('save', 'Salvar'), e('saveAs', 'Salvar como…'), c('saveAll', 'Salvar tudo'), S,
-      { label: 'Exportar a guia', sub: [e('exportPdf', 'PDF (.pdf)…'), e('exportDocx', 'Word (.docx)…')] }, S,
-      e('closeTab', 'Fechar aba'), c('reopenClosed', 'Reabrir aba fechada'), S, c('quit', 'Sair', { hint: 'Alt+F4' }), c('quitDiscard', 'Sair e descartar não salvos…'),
-    ],
-    Editar: [
-      e('undo', 'Desfazer', 'Ctrl+Z'), e('redo', 'Refazer', 'Ctrl+Y'), S,
-      e('cut', 'Recortar', 'Ctrl+X'), e('copy', 'Copiar', 'Ctrl+C'), e('paste', 'Colar', 'Ctrl+V'), S,
-      { label: 'Linha', sub: [e('duplicateLine', 'Duplicar linha'), e('deleteLine', 'Apagar linha'), e('moveLineUp', 'Mover para cima'), e('moveLineDown', 'Mover para baixo'), e('joinLines', 'Juntar linhas'), S, e('insertLineBefore', 'Inserir linha acima'), e('insertLineAfter', 'Inserir linha abaixo'), e('deleteToEol', 'Apagar até o fim da linha'), e('deleteToBol', 'Apagar até o começo da linha'), S, e('sortLines', 'Ordenar linhas'), e('sortLinesNoCase', 'Ordenar (ignora maiúsculas)'), e('sortLinesCase', 'Ordenar (diferencia maiúsculas)'), e('reverseLines', 'Inverter a ordem'), e('uniqueLines', 'Remover repetidas'), e('shuffleLines', 'Embaralhar')] },
-      e('toggleComment', 'Comentar / descomentar'), e('blockComment', 'Comentário de bloco'),
-      e('transpose', 'Trocar as duas letras ao redor do cursor'),
-      { label: 'Indentação', sub: [e('toSpaces', 'Converter para espaços'), e('toTabs', 'Converter para tabs')] },
-      e('tasksFromLines', 'Linhas selecionadas → tarefas (checkbox)', 'Ctrl+K Ctrl+X'),
-      e('pollInsert', 'Inserir enquete… (uma ou várias escolhas)'),
-      e('pinLine', 'Fixar / desafixar a linha (📌)', 'Ctrl+Alt+P'),
-      e('formatLog', 'Formatar log (SQL e JSON em blocos)', 'Ctrl+Alt+L'),
-      { label: 'Maiúsculas / minúsculas', sub: [e('upper', 'Maiúsculas'), e('lower', 'Minúsculas'), e('titleCase', 'Maiúscula Em Cada Palavra'), e('swapCase', 'Inverter')] },
-      { label: 'Snippets', sub: [c('snippetInsert', 'Inserir snippet…'), e('snippetNew', 'Criar snippet com a seleção…')] },
-      { label: 'Markdown', sub: [e('bold', 'Negrito'), e('italic', 'Itálico')] }, S,
-      e('formatAuto', 'Formatar (detecta o tipo)'),
-      { label: 'Formatar como…', sub: [e('formatJson', 'JSON'), e('formatXml', 'XML'), e('formatSql', 'SQL'), e('formatJs', 'JavaScript'), e('formatCss', 'CSS'), e('formatHtml', 'HTML')] },
-      { label: 'Compactar em uma linha', sub: [e('minifyJson', 'JSON'), e('linearXml', 'XML'), e('compactSql', 'SQL')] },
-    ],
-    Seleção: [
-      e('selectLine', 'Selecionar linha'), e('selectNext', 'Selecionar próxima ocorrência', 'Ctrl+D'), e('selectAllMatches', 'Selecionar todas as ocorrências', 'Alt+F3'), e('splitLines', 'Dividir seleção em linhas'), e('selectAll', 'Selecionar tudo', 'Ctrl+A'), S,
-      e('selectBrackets', 'Conteúdo dos colchetes / parênteses'), e('expandScope', 'Expandir para o bloco'), e('gotoBracket', 'Ir para o colchete correspondente'),
-    ],
-    Localizar: [
-      e('find', 'Localizar / substituir…', 'Ctrl+F'), c('findInFiles', 'Buscar em arquivos…'),
-    ],
-    Exibir: [
-      c('sidebar', 'Barra lateral', { checked: !$('sidebar').hidden }),
-      { label: 'Bloco "Arquivos abertos"', checked: secState().open !== false, run: () => { saveSec({ open: secState().open === false }); applySections(); } },
-      { label: 'Bloco "Compartilhado"', checked: secState().sharedOff !== true, run: () => { saveSec({ sharedOff: secState().sharedOff !== true }); applySections(); } },
-      { label: 'Bloco "Projetos"', checked: secState().proj !== false, run: () => { saveSec({ proj: secState().proj === false }); applySections(); } },
-      { label: 'Barra de abas no topo', checked: isOn('tabBar', false), run: () => setSetting('tabBar', !isOn('tabBar', false)) }, c('backlinks', 'Backlinks e links', { checked: !$('right').hidden }),
-      c('preview', 'Preview Markdown lateral', { checked: !$('preview').hidden }), c('graph', 'Visão de grafo'), c('language', 'Idioma do aplicativo…'), S,
-      { label: 'Mostrar espaços (●) e tabs (→)', sub: [opt('Nunca', 'drawWhitespace', 'none'), opt('Só no texto selecionado (padrão do Sublime)', 'drawWhitespace', 'selection'), opt('Sempre', 'drawWhitespace', 'all')] },
-      { label: 'Lado a lado / comparar', sub: [
-        c('compareTabs', 'Comparar abas…'), c('openBeside', 'Abrir aba ao lado…'), S,
-        { label: 'Uma coluna', run: () => singlePane() }, c('columns2', 'Duas colunas'), c('columns3', 'Três colunas'), S,
-        c('nextDiff', 'Próxima diferença'), c('prevDiff', 'Diferença anterior'),
-        { label: 'Rolagem sincronizada', checked: syncOn, run: () => { syncOn = !syncOn; renderCompareBar(); } },
-        c('stopCompare', 'Sair da comparação'),
-      ] }, S,
-      { label: 'Dobrar código', sub: [...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => e('fold' + i, `Dobrar nível ${i}`)), S, e('unfoldAllCmd', 'Desdobrar tudo')] },
-      c('toggleSpell', 'Corretor ortográfico', { checked: !!settings.spellcheck }), c('distraction', 'Modo sem distração'), S,
-      c('toggleWrap', 'Quebra de linha (só nesta guia)', { checked: !!(active && wrapOn(active)) }), c('toggleMinimap', 'Minimap', { checked: isOn('minimap', false) }),
-      c('livePreview', 'Live Preview (Markdown renderizado)', { checked: isOn('livePreview', true) }),
-      c('toggleImgCap', 'Nome embaixo das imagens (nesta aba)', { needs: true, checked: !!(active && active.imgCap !== false) }), S,
-      e('setSyntax', 'Sintaxe…'), e('encoding', 'Codificação / quebra de linha…'), S,
-      c('fontBigger', 'Aumentar fonte'), c('fontSmaller', 'Diminuir fonte'), c('fontReset', 'Restaurar fonte'),
-    ],
-    'Ir para': [
-      c('pinsPanel', 'Linhas fixadas: ver todas… (Ctrl+Alt+Shift+P)'), c('switchTab', 'Ir para aba aberta…'), c('goto', 'Ir para arquivo…'), e('gotoSymbol', 'Ir para título / símbolo…'), e('gotoLine', 'Ir para linha…'), e('followLink', 'Abrir [[link]] sob o cursor'), S,
-      c('dailyNote', 'Nota diária'), S, c('navBack', 'Voltar ao lugar anterior'), c('navForward', 'Avançar ao lugar seguinte'), c('nextTab', 'Próxima aba'), c('prevTab', 'Aba anterior'), { label: 'Ir para a aba número', sub: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => c('gotoTab' + i, `Aba ${i}`)) },
-    ],
-    Projeto: [
-      c('newProject', 'Novo projeto…'), c('openFolder', 'Adicionar pasta como projeto…'), c('closeProject', 'Fechar projeto atual'), c('reloadFolder', 'Recarregar projetos'), S,
-      c('newNote', 'Novo arquivo no projeto…'), c('newFolder', 'Nova pasta…'), e('renameNote', 'Renomear arquivo atual…'), e('deleteFile', 'Excluir arquivo atual (Lixeira)'),
+      { head: 'Notas flutuantes' },
+      c('newSticky', 'Nova nota (Ctrl+Alt+N)'), c('stickyFromSel', 'Enviar seleção / aba para uma nota'), c('stickyList', 'Abrir nota…'), c('stickyToggle', 'Mostrar / ocultar todas'),
     ],
     Ferramentas: [
-      c('palette', 'Paleta de comandos'), S,
-      c('bold', 'Build: rodar este arquivo (Ctrl+B)', { needs: true }), c('buildPickCmd', 'Build com…'), c('buildStopCmd', 'Parar o build'), c('buildNextErr', 'Próximo erro (F4)'), c('buildPrevErr', 'Erro anterior (Shift+F4)'), S,
+      { head: 'Comandos' },
+      c('palette', 'Paleta de comandos'),
+      { head: 'Build' },
+      c('bold', 'Build: rodar este arquivo (Ctrl+B)', { needs: true }), c('buildPickCmd', 'Build com…'), c('buildStopCmd', 'Parar o build'), c('buildNextErr', 'Próximo erro (F4)'), c('buildPrevErr', 'Erro anterior (Shift+F4)'),
+      { head: 'Automação' },
       { label: 'Macros', sub: [c('macroRec', 'Gravar / parar (Ctrl+Q)'), c('macroPlayCmd', 'Repetir a última (Ctrl+Shift+Q)'), c('macroSaveCmd', 'Salvar com um nome…'), c('macroRunCmd', 'Executar uma salva…'), c('macroDeleteCmd', 'Apagar uma salva…')] },
-      { label: 'Snippets', sub: [c('snippetInsert', 'Inserir snippet…'), e('snippetNew', 'Criar snippet com a seleção…')] },
-      { label: 'Filtro SQL (lista → IN / LIKE…)', sub: [c('sqlFilter', 'Escolher o tipo…'), c('sqlIn', 'IN (direto)'), c('sqlNotIn', 'NOT IN (direto)'), c('sqlLike', 'LIKE (direto)')] }, S,
-      c('devtools', 'Console do desenvolvedor (Ctrl+`)'),
+      { label: 'Filtro SQL (lista → IN / LIKE…)', sub: [c('sqlFilter', 'Escolher o tipo…'), c('sqlIn', 'IN (direto)'), c('sqlNotIn', 'NOT IN (direto)'), c('sqlLike', 'LIKE (direto)')] },
     ],
     Preferências: [
-      c('settings', 'Abrir settings.json'), S,
+      { head: 'Configuração' },
+      c('settings', 'Abrir settings.json'), { label: 'Atalhos de teclado (lista)', run: () => commandPalette() },
+      { head: 'Aparência' },
+      { label: 'Tema', sub: THEMES.map((th) => ({ label: th.name, checked: themeById(settings.theme).id === th.id, run: () => setSetting('theme', th.id) })).concat([S, { label: 'Personalizado (cores e JSON)…', checked: settings.theme === 'custom', run: openThemeEditor }]) },
       { label: 'Tamanho da fonte', sub: [11, 12, 13, 14, 15, 16, 18, 20, 24].map((n) => opt(String(n), 'fontSize', n)) },
+      { label: 'Barra superior', sub: [opt('Completa (duas linhas: menus e atalhos)', 'topBar', 'full'), opt('Simplificada (uma linha: menu ☰, setas e busca)', 'topBar', 'compact')] },
+      c('language', 'Idioma do aplicativo…'),
+      { head: 'Editor' },
       { label: 'Tamanho da tabulação', sub: [2, 3, 4, 8].map((n) => opt(String(n), 'tabSize', n)) },
-      { label: 'Quebra estilo Git (colunas)', sub: [tog('Ligar sozinha em arquivos de commit', 'gitWrap', true), S, ...[['Automática (1ª régua)', 0], ...[60, 70, 72, 80, 100, 120].map((n) => [String(n), n])].map(([l, n]) => opt(l, 'autoWrapWidth', n))] },
-      tog('Manter na bandeja ao fechar (notas e Ctrl+Alt+N seguem ativos)', 'keepInTray', false),
-      tog('Compartilhado: avisar no Windows quando me mencionarem ou responderem', 'notifyMentions', false),
-      tog('Atualização do app: baixar sozinha (só instala quando eu clicar)', 'autoUpdate', true),
-      { label: 'Aceleração de vídeo (desligar economiza ~50 MB de memória; vale ao reabrir o app)', checked: isOn('hardwareAcceleration', true), run: () => { const on = !isOn('hardwareAcceleration', true); setSetting('hardwareAcceleration', on); toast(on ? 'Aceleração de vídeo ligada: vale quando você abrir o app de novo' : 'Aceleração de vídeo desligada: economiza memória; vale quando você abrir o app de novo'); } },
+      tog('Indentar com espaços', 'insertSpaces', true),
       { label: 'Recuo ao formatar (XML, SQL, JSON…)', sub: [2, 4].map((n) => opt(String(n), 'formatIndent', n)) },
       { label: 'SQL: palavras-chave', sub: [opt('MAIÚSCULAS', 'sqlKeywordCase', 'upper'), opt('minúsculas', 'sqlKeywordCase', 'lower'), opt('Como estão', 'sqlKeywordCase', 'preserve')] },
-      tog('Indentar com espaços', 'insertSpaces', true),
+      { label: 'Quebra estilo Git (colunas)', sub: [tog('Ligar sozinha em arquivos de commit', 'gitWrap', true), S, ...[['Automática (1ª régua)', 0], ...[60, 70, 72, 80, 100, 120].map((n) => [String(n), n])].map(([l, n]) => opt(l, 'autoWrapWidth', n))] },
+      tog('Formatar JSON ao colar em .md', 'autoJsonOnPaste', true),
       tog('Traduzir texto selecionado (botão direito; envia o texto a um serviço online)', 'translateEnabled', true),
+      { head: 'Arquivos' },
+      { label: 'Tipo das novas guias', sub: [opt('Markdown (.md)', 'newTabType', 'md'), opt('Texto (.txt)', 'newTabType', 'txt')] },
+      tog('Salvar automaticamente', 'autoSave', false), tog('Fechar sem perguntar (guarda a sessão)', 'hotExit', true),
+      { head: 'Canvas' },
+      { label: 'Canvas: fonte', sub: CANVAS_FONTS.map(([l, f]) => opt(l, 'canvasFont', f)) },
+      { label: 'Canvas: tamanho do texto', sub: [11, 12, 13, 14, 15, 16, 18, 20, 24].map((n) => opt(String(n), 'canvasFontSize', n)) },
+      { label: 'Canvas: colar texto (⌗)', sub: [opt('Automático (detecta quando precisa preservar espaços)', 'canvasPasteMode', 'auto'), opt('Sempre preservar espaços e quebras (⌗ ligado)', 'canvasPasteMode', 'always'), opt('Nunca (Markdown normal, ⌗ desligado)', 'canvasPasteMode', 'never')] },
+      { head: 'Aplicativo' },
+      tog('Manter na bandeja ao fechar (notas e Ctrl+Alt+N seguem ativos)', 'keepInTray', false),
+      tog('Atualização do app: baixar sozinha (só instala quando eu clicar)', 'autoUpdate', true),
+      tog('Compartilhado: avisar no Windows quando me mencionarem ou responderem', 'notifyMentions', false),
+      { label: 'Aceleração de vídeo (desligar economiza ~50 MB de memória; vale ao reabrir o app)', checked: isOn('hardwareAcceleration', true), run: () => { const on = !isOn('hardwareAcceleration', true); setSetting('hardwareAcceleration', on); toast(on ? 'Aceleração de vídeo ligada: vale quando você abrir o app de novo' : 'Aceleração de vídeo desligada: economiza memória; vale quando você abrir o app de novo'); } },
+    ],
+    Ajuda: [
+      { head: 'Atualizações' },
+      c('news', 'Novidades…'), c('updateCheck', 'Verificar atualização do app (pelo servidor)'), c('updatePublish', 'Publicar instalador no servidor… (administrador)'),
+      { head: 'Solução de problemas' },
       tog('Modo debug (grava os registros de erros em arquivo até você desligar)', 'debugMode', false),
       { label: 'Abrir a pasta dos registros de debug', run: () => api.debugOpen('dir') },
       { label: 'Abrir o registro de debug (debug.log)', run: () => api.debugOpen('file') },
-      { label: 'Barra superior', sub: [opt('Completa (duas linhas: menus e atalhos)', 'topBar', 'full'), opt('Simplificada (uma linha: menu ☰, setas e busca)', 'topBar', 'compact')] },
-      { label: 'Tipo das novas guias', sub: [opt('Markdown (.md)', 'newTabType', 'md'), opt('Texto (.txt)', 'newTabType', 'txt')] },
-      { label: 'Canvas: fonte', sub: CANVAS_FONTS.map(([l, f]) => opt(l, 'canvasFont', f)) },
-      { label: 'Canvas: colar texto (⌗)', sub: [opt('Automático (detecta quando precisa preservar espaços)', 'canvasPasteMode', 'auto'), opt('Sempre preservar espaços e quebras (⌗ ligado)', 'canvasPasteMode', 'always'), opt('Nunca (Markdown normal, ⌗ desligado)', 'canvasPasteMode', 'never')] },
-      { label: 'Canvas: tamanho do texto', sub: [11, 12, 13, 14, 15, 16, 18, 20, 24].map((n) => opt(String(n), 'canvasFontSize', n)) },
-      { label: 'Tema', sub: THEMES.map((th) => ({ label: th.name, checked: themeById(settings.theme).id === th.id, run: () => setSetting('theme', th.id) })).concat([S, { label: 'Personalizado (cores e JSON)…', checked: settings.theme === 'custom', run: openThemeEditor }]) }, S,
-      c('toggleWrap', 'Quebra de linha (só nesta guia)', { checked: !!(active && wrapOn(active)) }), tog('Minimap', 'minimap', false), tog('Live Preview', 'livePreview', true),
-      tog('Salvar automaticamente', 'autoSave', false), tog('Fechar sem perguntar (guarda a sessão)', 'hotExit', true), tog('Formatar JSON ao colar em .md', 'autoJsonOnPaste', true), S,
-      { label: 'Atalhos de teclado (lista)', run: () => commandPalette() },
+      c('updateLog', 'Registro de envio/download de atualização (log)'),
+      c('devtools', 'Console do desenvolvedor (Ctrl+`)'),
+      { head: 'Sobre' },
+      c('support', 'Apoiar o projeto… (um Monster)', { icon: 'assets/monster-icon.png' }), c('about', 'Sobre o TT Note'),
     ],
-    Ajuda: [c('news', 'Novidades…'), c('updateCheck', 'Verificar atualização do app (pelo servidor)'), c('updatePublish', 'Publicar instalador no servidor… (administrador)'), c('updateLog', 'Registro de envio/download de atualização (log)'), S, c('palette', 'Paleta de comandos'), c('support', 'Apoiar o projeto… (um Monster)', { icon: 'assets/monster-icon.png' }), c('about', 'Sobre o TT Note')],
   };
 }
 
@@ -4219,14 +4258,16 @@ let menuName = null;
 const closeMenus = () => {
   $('menu').hidden = true;
   $('submenu').hidden = true;
+  $('submenu2').hidden = true;
   document.querySelectorAll('#menubar .mb.open').forEach((x) => x.classList.remove('open'));
   menuName = null;
 };
 
 function fillMenu(box, items, x, y) {
   box.textContent = '';
-  for (const it of items) {
-    if (it === '-') { box.append(document.createElement('hr')); continue; }
+  for (const [i, it] of items.entries()) {
+    if (it === '-') { if (!(items[i + 1] && items[i + 1].head)) box.append(document.createElement('hr')); continue; }
+    if (it.head) { if (box.childNodes.length) box.append(document.createElement('hr')); box.append(el('div', 'ch', it.head)); continue; }
     const off = it.needs && !active;
     const row = el('div', 'ci' + (off ? ' off' : ''));
     const label = (it.checked === undefined ? '' : it.checked ? '✓ ' : '  ') + it.label;
@@ -4234,10 +4275,12 @@ function fillMenu(box, items, x, y) {
     if (it.icon) { const ic = document.createElement('img'); ic.className = 'mi-ico'; ic.src = it.icon; ic.alt = ''; ml.prepend(ic); }
     row.append(ml, el('span', 'mk', it.sub ? '▸' : it.hint ?? (it.id ? fmtKey(keyOf(it.id)) : '')));
     if (it.sub) {
-      row.onmouseenter = () => fillMenu($('submenu'), it.sub, row.getBoundingClientRect().right - 2, row.getBoundingClientRect().top);
+      const next = box.id === 'menu' ? 'submenu' : 'submenu2'; // o menu ☰ do estilo simplificado tem 3 níveis: ☰ → Arquivo → Grupos de abas
+      row.onmouseenter = () => { if (next === 'submenu') $('submenu2').hidden = true; fillMenu($(next), it.sub, row.getBoundingClientRect().right - 2, row.getBoundingClientRect().top); };
       row.onclick = (ev) => { ev.stopPropagation(); row.onmouseenter(); };
     } else {
-      if (box.id === 'menu') row.onmouseenter = () => { $('submenu').hidden = true; };
+      if (box.id === 'menu') row.onmouseenter = () => { $('submenu').hidden = true; $('submenu2').hidden = true; };
+      else if (box.id === 'submenu') row.onmouseenter = () => { $('submenu2').hidden = true; };
       row.onclick = () => {
         if (off) return;
         closeMenus();
@@ -4415,8 +4458,8 @@ function renderMenubar() {
   tbRight = [spc, pb, ub, lb, nb];
   layoutTopBar(true);
   // clicar nos menus não tira o foco do editor (copiar/colar etc. continuam funcionando)
-  for (const id of ['menubar', 'menu', 'submenu']) $(id).addEventListener('mousedown', (e) => e.preventDefault());
-  document.addEventListener('mousedown', (e) => { if (!e.target.closest?.('#menubar, #menu, #submenu')) closeMenus(); });
+  for (const id of ['menubar', 'menu', 'submenu', 'submenu2']) $(id).addEventListener('mousedown', (e) => e.preventDefault());
+  document.addEventListener('mousedown', (e) => { if (!e.target.closest?.('#menubar, #menu, #submenu, #submenu2')) closeMenus(); });
   window.addEventListener('blur', closeMenus);
 }
 

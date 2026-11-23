@@ -6,6 +6,8 @@ Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 ## 1.52.0 — 2026-11-23
 - **Novo:** botões voltar e avançar (Alt+← e Alt+→ e botões do mouse) para ir ao lugar onde você estava, como no Visual Studio
 - **Novo:** barra superior com dois estilos em Preferências: completa (menus e linha de atalhos) ou simplificada (menu ☰, setas e busca)
+- **Novo:** menus reorganizados por processo, com um subtítulo em cada grupo: novos menus Formatar, Navegar (junta Localizar e Ir para) e Compartilhar
+- **Correção:** no estilo simplificado da barra, o menu ☰ agora abre os submenus em três níveis (por exemplo Arquivo → Grupos de abas) sem a lista de Arquivo sumir
 
 ## 1.51.1 — 2026-11-19
 - **Correção:** os botões "Me dê sugestões" e "Me dê um elogio" da janela de apoio agora abrem o GitHub (o endereço do repositório não era completado)

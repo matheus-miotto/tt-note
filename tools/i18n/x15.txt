@@ -1,0 +1,12 @@
+Formatar§Format§Formato
+Navegar§Navigate§Navegar
+Compartilhar§Share§Compartir
+Selecionar§Select§Seleccionar
+Inserir§Insert§Insertar
+Blocos da barra lateral§Sidebar blocks§Bloques de la barra lateral
+Aparência§Appearance§Apariencia
+Editor§Editor§Editor
+Canvas§Canvas§Canvas
+Arquivos§Files§Archivos
+Aplicativo§Application§Aplicación
+Solução de problemas§Troubleshooting§Solución de problemas

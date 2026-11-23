@@ -10,6 +10,14 @@
       {
         "tipo": "novo",
         "texto": "barra superior com dois estilos em Preferências: completa (menus e linha de atalhos) ou simplificada (menu ☰, setas e busca)"
+      },
+      {
+        "tipo": "novo",
+        "texto": "menus reorganizados por processo, com um subtítulo em cada grupo: novos menus Formatar, Navegar (junta Localizar e Ir para) e Compartilhar"
+      },
+      {
+        "tipo": "correção",
+        "texto": "no estilo simplificado da barra, o menu ☰ agora abre os submenus em três níveis (por exemplo Arquivo → Grupos de abas) sem a lista de Arquivo sumir"
       }
     ]
   },

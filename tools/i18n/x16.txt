@@ -1,0 +1,25 @@
+Novo e abrir§New and open§Nuevo y abrir
+Abas§Tabs§Pestañas
+Importar e exportar§Import and export§Importar y exportar
+Encerrar§Quit§Salir
+Histórico§History§Historial
+Área de transferência§Clipboard§Portapapeles
+Texto§Text§Texto
+Código e dados§Code and data§Código y datos
+Buscar§Search§Buscar
+Voltar e abas§Back and tabs§Atrás y pestañas
+Marcadores§Bookmarks§Marcadores
+Painéis§Panels§Paneles
+Janelas e código§Windows and code§Ventanas y código
+Arquivo atual§Current file§Archivo actual
+Zoom e foco§Zoom and focus§Zoom y enfoque
+Projetos§Projects§Proyectos
+Arquivos do projeto§Project files§Archivos del proyecto
+Notas compartilhadas§Shared notes§Notas compartidas
+Notas flutuantes§Floating notes§Notas flotantes
+Comandos§Commands§Comandos
+Build§Build§Build
+Automação§Automation§Automatización
+Configuração§Settings§Configuración
+Atualizações§Updates§Actualizaciones
+Sobre§About§Acerca de
