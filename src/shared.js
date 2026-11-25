@@ -587,10 +587,8 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     head.append(ui.title, ui.meta, el('span', 'sh-sp'), ui.pinBtn, ui.lat, ui.imgBtn, ui.nudge, ui.onl, ui.gear, refresh);
     ui.banner = el('div', 'sh-banner'); ui.banner.hidden = true;
     ui.pinBar = el('div', 'sh-pinbar'); ui.pinBar.hidden = true;
-    ui.threadBar = el('div', 'sh-threadbar'); ui.threadBar.hidden = true;
     ui.list = el('div', 'sh-list');
     const comp = el('div', 'sh-comp');
-    ui.replyBar = el('div', 'sh-replybar'); ui.replyBar.hidden = true;
     ui.composer = el('textarea', 'sh-ta');
     ui.composer.placeholder = 'Escreva aqui…  (Enter envia · Ctrl+Enter quebra a linha · cole uma imagem para anexar)';
     ui.composer.value = drafts.get(srv.nid) || '';
@@ -598,7 +596,6 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     ui.composer.addEventListener('blur', () => setTimeout(closeMention, 120));
     ui.composer.addEventListener('keydown', (e) => { // Enter envia; Ctrl+Enter (ou Shift+Enter) quebra a linha
       if (mentionKey(e)) { e.stopPropagation(); return; }
-      if (e.key === 'Escape' && open.replyTo) { e.preventDefault(); clearReply(); e.stopPropagation(); return; }
       if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) insertAt(ui.composer, '\n'); else send(); }
       e.stopPropagation();
     });
@@ -629,11 +626,36 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     };
     bar.append(emo, stk, attach, pbtn, fi, ui.status, el('span', 'sh-sp'), ui.send);
     ui.linkPrev = el('div', 'sh-linkprev'); ui.linkPrev.hidden = true;
-    comp.append(ui.replyBar, ui.linkPrev, spellBox(ui.composer), bar);
+    comp.append(ui.linkPrev, spellBox(ui.composer), bar);
     compPreview();
     host.addEventListener('dragover', (e) => e.preventDefault());
     host.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); attachModal([...e.dataTransfer.files]); } });
-    host.append(head, ui.banner, ui.pinBar, ui.threadBar, ui.list, comp);
+    // painel lateral da conversa (mensagem + respostas), como no Slack: as respostas não entram no fluxo principal
+    ui.side = el('div', 'sh-side'); ui.side.hidden = true;
+    const sHead = el('div', 'sh-side-head');
+    ui.sideTitle = el('span', 'sh-side-title', 'Conversa');
+    const sx = el('button', 'sh-ic sh-side-x', '✕'); sx.title = 'Fechar a conversa (Esc)'; sx.onclick = () => closeThread();
+    sHead.append(ui.sideTitle, el('span', 'sh-sp'), sx);
+    ui.tlist = el('div', 'sh-list sh-tlist');
+    ui.treply = el('div', 'sh-replybar'); ui.treply.hidden = true;
+    ui.tcomp = el('textarea', 'sh-ta sh-tta');
+    ui.tcomp.placeholder = 'Responder na conversa…  (Enter envia · Ctrl+Enter quebra a linha)';
+    ui.tcomp.addEventListener('input', () => mentionUpdate(ui.tcomp));
+    ui.tcomp.addEventListener('blur', () => setTimeout(closeMention, 120));
+    ui.tcomp.addEventListener('keydown', (e) => {
+      if (mentionKey(e)) { e.stopPropagation(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); if (open.replyTo) clearReply(); else closeThread(); e.stopPropagation(); return; }
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) insertAt(ui.tcomp, '\n'); else sendThread(); }
+      e.stopPropagation();
+    });
+    ui.tcomp.addEventListener('paste', (e) => { const fs = clipFiles(e); if (fs.length) { e.preventDefault(); e.stopPropagation(); attachModal(fs, true); } });
+    const tSend = el('button', 'sh-send', 'Responder'); tSend.onclick = () => sendThread();
+    const tBar = el('div', 'sh-compbar'); tBar.append(el('span', 'sh-sp'), tSend);
+    const tComp = el('div', 'sh-comp sh-tcomp'); tComp.append(ui.treply, spellBox(ui.tcomp), tBar);
+    ui.side.append(sHead, ui.tlist, tComp);
+    const main = el('div', 'sh-main'); main.append(ui.list, comp);
+    const bodyRow = el('div', 'sh-body'); bodyRow.append(main, ui.side);
+    host.append(head, ui.banner, ui.pinBar, bodyRow);
     renderBanner();
     updateOnlineUi();
     reload(true);
@@ -817,36 +839,39 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     while (grew) { grew = false; for (const s of n.segments) if (s.replyTo && ids.has(s.replyTo) && !ids.has(s.id)) { ids.add(s.id); grew = true; } }
     return { root: root.id, ids };
   }
-  function openThread(seg) {
+  function openThread(seg, keepReply) { // abre (ou troca) a conversa no painel lateral
     const o = open;
     const t = threadOf(o.note, seg.id);
     if (!t) return;
     unhide(t.root); unhide(seg.id);
-    o.thread = { root: t.root, ids: t.ids, back: seg.id };
-    o.ui.composer.placeholder = 'Responder neste fio…  (Enter envia · Ctrl+Enter quebra a linha)';
-    renderNote(true);
-    o.ui.list.scrollTop = o.ui.list.scrollHeight;
+    const same = o.thread && o.thread.root === t.root;
+    o.thread = { root: t.root, ids: t.ids };
+    if (!keepReply) o.replyTo = null;
+    renderNote();
+    drawReply();
+    const x = !same && o.ui.tlist.querySelector(`[data-sid="${seg.id}"]`);
+    if (x && seg.id !== t.root) { x.scrollIntoView({ block: 'center' }); x.classList.add('flash'); setTimeout(() => x.classList.remove('flash'), 1600); }
+    else if (!same) o.ui.tlist.scrollTop = o.ui.tlist.scrollHeight;
+    o.ui.tcomp.focus();
   }
   function closeThread() {
     const o = open;
     if (!o || !o.thread) return;
-    const back = o.thread.back;
-    o.thread = null;
-    o.ui.composer.placeholder = 'Escreva aqui…  (Enter envia · Ctrl+Enter quebra a linha · cole uma imagem para anexar)';
+    o.thread = null; o.replyTo = null;
     renderNote();
-    let x = o.ui.list.querySelector(`[data-sid="${back}"]`);
-    if (!x) { o.limit = 1e9; renderNote(); x = o.ui.list.querySelector(`[data-sid="${back}"]`); }
-    if (x) { x.scrollIntoView({ block: 'center' }); x.classList.add('flash'); setTimeout(() => x.classList.remove('flash'), 1600); }
+    drawReply();
+    o.ui.composer.focus();
   }
-  function drawThreadBar() {
-    const o = open; const bar = o.ui.threadBar;
-    bar.textContent = '';
-    bar.hidden = !o.thread;
-    if (!o.thread) return;
-    const root = o.note.segments.find((s) => s.id === o.thread.root);
-    const back = el('button', 'sh-btn', '← Voltar a todas as mensagens'); back.onclick = closeThread;
-    const cur = root && root.versions[root.versions.length - 1];
-    bar.append(el('span', null, '💬 Só esta conversa'), root ? el('span', 'sh-tinfo', ` — ${who(root.author).name}: ${root.deleted ? '(mensagem apagada)' : root.type === 'sticker' ? '(figurinha)' : snippet(cur.text)}`) : '', el('span', 'sh-sp'), el('span', 'sh-tcount', `${o.thread.ids.size} mensage${o.thread.ids.size > 1 ? 'ns' : 'm'}`), back);
+  function sendThread() {
+    const o = open;
+    if (!o || !o.thread) return;
+    const ta = o.ui.tcomp;
+    const text = ta.value;
+    if (!text.trim()) return;
+    ta.value = '';
+    closeMention();
+    queueSend(o, text, o.replyTo ? o.replyTo.id : threadTarget());
+    ta.focus();
   }
 
   /* ───────────── responder e @menção ───────────── */
@@ -856,8 +881,7 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     if (!o) return;
     const cur = seg.versions[seg.versions.length - 1];
     o.replyTo = { id: seg.id, name: who(seg.author).name, color: who(seg.author).color, text: seg.type === 'sticker' ? '(figurinha)' : snippet(cur.text) };
-    drawReply();
-    o.ui.composer.focus();
+    openThread(seg, true); // responder abre a conversa ao lado, já citando a mensagem escolhida
   }
   function threadTarget() { // dentro de um fio, a mensagem nova entra no fio (responde à última do fio)
     const o = open;
@@ -867,7 +891,7 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
   }
   function clearReply() { if (open) { open.replyTo = null; drawReply(); } }
   function drawReply() {
-    const o = open; const bar = o.ui.replyBar;
+    const o = open; const bar = o.ui.treply;
     bar.textContent = '';
     bar.hidden = !o.replyTo;
     if (!o.replyTo) return;
@@ -881,7 +905,7 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     if (!t || t.deleted) { q.textContent = '↩ mensagem apagada'; q.classList.add('gone'); return q; }
     const cur = t.versions[t.versions.length - 1];
     q.style.setProperty('--uc', who(t.author).color);
-    q.append(el('b', null, '↩ ' + who(t.author).name), ' ' + (t.type === 'sticker' ? '(figurinha)' : snippet(cur.text)));
+    q.append('↩ respondendo a ', el('b', null, who(t.author).name), ' · ' + (t.type === 'sticker' ? '(figurinha)' : snippet(cur.text)));
     q.title = 'Ir para a mensagem original';
     q.onclick = () => jumpTo(t.id);
     return q;
@@ -972,8 +996,8 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     const o = open; if (!o) return;
     if (unhide(sid)) renderNote();
     const find = () => o.ui.list.querySelector(`[data-sid="${sid}"]`);
-    let t = find();
-    if (!t && o.thread) { closeThread(); t = find(); }
+    let t = find() || (o.thread && o.ui.tlist.querySelector(`[data-sid="${sid}"]`));
+    if (!t) { const s = o.note && o.note.segments.find((x) => x.id === sid); if (s && s.replyTo) { openThread(s); t = o.ui.tlist.querySelector(`[data-sid="${sid}"]`); } } // resposta: fica no painel da conversa
     if (!t) { o.limit = 1e9; renderNote(); t = find(); }
     if (!t) return;
     t.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -1178,21 +1202,27 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
 
   function renderNote(first) {
     const o = open; const n = o.note;
-    if (o.editing) { const ta = o.ui.list.querySelector('.sh-edit textarea'); if (ta) o.editing.text = ta.value; }
+    if (o.editing) { const ta = o.host.querySelector('.sh-edit textarea'); if (ta) o.editing.text = ta.value; }
     const wasBottom = o.ui.list.scrollHeight - o.ui.list.scrollTop - o.ui.list.clientHeight < 80;
     const prevTop = o.ui.list.scrollTop;
+    const tl = o.ui.tlist;
+    const tWasBottom = tl.scrollHeight - tl.scrollTop - tl.clientHeight < 80;
+    const tPrevTop = tl.scrollTop;
     o.ui.title.textContent = n.title;
     o.ui.meta.textContent = `${n.segments.filter((s) => !s.deleted).length} trecho(s)${n.role === 'read' ? ' · só leitura' : ''}${POLICY_SHORT[n.editPolicy] ? ' · ' + POLICY_SHORT[n.editPolicy] : ''}`;
     o.ui.gear.hidden = n.role !== 'admin';
     o.ui.imgBtn.textContent = allHidden() ? '🖼 Mostrar imagens' : '🖼 Esconder imagens';
     o.ui.composer.parentElement.hidden = n.role === 'read';
+    o.ui.tcomp.closest('.sh-tcomp').hidden = n.role === 'read';
     const list = o.ui.list;
     list.textContent = '';
-    let segs = n.segments;
-    if (o.thread) { const t = threadOf(n, o.thread.root); if (t) { o.thread.ids = t.ids; segs = n.segments.filter((x) => t.ids.has(x.id)); } else o.thread = null; }
-    drawThreadBar();
+    const by = new Map(n.segments.map((s) => [s.id, s]));
+    // respostas não entram no fluxo principal: ficam no painel da conversa (a original mostra "N respostas")
+    let segs = n.segments.filter((s) => !(s.replyTo && by.has(s.replyTo)));
+    let tview = null;
+    if (o.thread) { tview = threadOf(n, o.thread.root); if (tview) o.thread.ids = tview.ids; else o.thread = null; }
     let olderHidden = 0;
-    if (!o.thread) { // conversas muito longas: desenha só as últimas (o resto fica um clique acima)
+    { // conversas muito longas: desenha só as últimas (o resto fica um clique acima)
       const lim = o.limit || 150;
       if (segs.length > lim) { olderHidden = segs.length - lim; segs = segs.slice(-lim); }
     }
@@ -1201,115 +1231,151 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
       more.onclick = () => { const h0 = list.scrollHeight; o.limit = (o.limit || 150) + 200; renderNote(); list.scrollTop += list.scrollHeight - h0; };
       list.append(more);
     }
-    const kids = new Map(); // quantas respostas diretas cada mensagem tem
-    for (const x of n.segments) if (x.replyTo && !x.deleted) kids.set(x.replyTo, (kids.get(x.replyTo) || 0) + 1);
+    const forMeSeg = (x) => x.author !== me().id && ((x.mnt && x.mnt[me().id] > o.newSince) || (by.get(x.replyTo) && by.get(x.replyTo).author === me().id && x.ts > o.newSince));
+    const threadLink = (seg) => { // "💬 3 respostas · última 24/11 09:39" embaixo da mensagem original
+      const d = descendants(n, seg.id);
+      if (!d.length) return null;
+      const last = d.reduce((a, b) => (b.ts > a.ts ? b : a));
+      const novo = d.some((x) => x.ts > o.newSince && x.author !== me().id);
+      const tl2 = el('button', 'sh-threadlink' + (novo ? ' new' : '') + (o.thread && o.thread.root === seg.id ? ' on' : ''));
+      const names = [...new Set(d.map((x) => x.author))].slice(0, 3);
+      for (const a of names) { const av = el('span', 'sh-tav', who(a).name.slice(0, 1).toUpperCase()); av.style.setProperty('--uc', who(a).color); av.title = who(a).name; tl2.append(av); }
+      tl2.append(`${d.length} resposta${d.length > 1 ? 's' : ''}`, el('span', 'sh-tlast', ` · última ${fmt(last.ts)}`));
+      if (d.some(forMeSeg)) tl2.append(el('span', 'sh-forme', '@ para você'));
+      else if (novo) tl2.append(el('span', 'sh-new', 'novo'));
+      tl2.title = 'Abrir a conversa ao lado';
+      tl2.onclick = () => openThread(seg);
+      return tl2;
+    };
     if (!n.segments.length) list.append(el('div', 'sh-empty', 'Nenhum trecho ainda. Escreva abaixo para começar — seu nome aparece em cima do que você escrever.'));
     let firstNew = null;
     const hid = new Set(); const covered = new Set(); // ocultas e as respostas que ficam ocultas junto
     for (const x of n.segments) if (!x.deleted && isHidden(x, n)) { hid.add(x.id); for (const d of descendants(n, x.id)) covered.add(d.id); }
-    let prevSeg = null; let prevBlk = null; // mensagens seguidas da mesma pessoa (até 5 min) ficam "meio juntas"
-    for (const seg of segs) {
-      const cur = seg.versions[seg.versions.length - 1];
-      if (covered.has(seg.id) && !hid.has(seg.id)) continue; // resposta a uma mensagem oculta
-      if (seg.deleted) {
-        const d = el('div', 'sh-del');
-        d.append('Trecho de ', nameSpan(seg.author), ' apagado por ', nameSpan(seg.deleted.by), ` · ${fmt(seg.deleted.ts)}  `);
-        if (seg.canEdit) {
-          const r = el('button', 'sh-link', 'Restaurar'); r.onclick = () => restoreLast(seg);
-          d.append(r, ' · ');
+    const drawSegs = (list, segs, inThread) => {
+      let prevSeg = null; let prevBlk = null; // mensagens seguidas da mesma pessoa (até 5 min) ficam "meio juntas"
+      let lastId = null; // no painel, a citação só aparece quando a resposta não é para a mensagem logo acima
+      for (const seg of segs) {
+        const cur = seg.versions[seg.versions.length - 1];
+        if (covered.has(seg.id) && !hid.has(seg.id)) continue; // resposta a uma mensagem oculta
+        if (seg.deleted) {
+          const d = el('div', 'sh-del');
+          d.dataset.sid = seg.id;
+          d.append('Trecho de ', nameSpan(seg.author), ' apagado por ', nameSpan(seg.deleted.by), ` · ${fmt(seg.deleted.ts)}  `);
+          if (seg.canEdit) {
+            const r = el('button', 'sh-link', 'Restaurar'); r.onclick = () => restoreLast(seg);
+            d.append(r, ' · ');
+          }
+          const h = el('button', 'sh-link', 'Histórico'); h.onclick = () => history(seg);
+          d.append(h);
+          if (!inThread) { const tlk = threadLink(seg); if (tlk) d.append(' ', tlk); }
+          list.append(d);
+          prevSeg = null; prevBlk = null; lastId = seg.id;
+          continue;
         }
-        const h = el('button', 'sh-link', 'Histórico'); h.onclick = () => history(seg);
-        d.append(h);
-        list.append(d);
-        prevSeg = null; prevBlk = null;
-        continue;
+        if (hid.has(seg.id)) { // só o nome + Exibir
+          const row = el('div', 'sh-seg sh-hidrow');
+          row.dataset.sid = seg.id;
+          row.style.setProperty('--uc', who(seg.author).color);
+          const k = descendants(n, seg.id).length;
+          row.append(nameSpan(seg.author), el('span', 'sh-hidnote', ` · mensagem oculta${k ? ` · ${k} resposta${k > 1 ? 's' : ''} oculta${k > 1 ? 's' : ''}` : ''}`), el('span', 'sh-sp'));
+          const eb = el('button', 'sh-btn sh-hidbtn', '👁 Exibir'); eb.title = 'Mostrar a mensagem de novo'; eb.onclick = (e) => { e.stopPropagation(); toggleHide(seg); };
+          row.append(eb);
+          row.onclick = () => toggleHide(seg);
+          list.append(row);
+          prevSeg = null; prevBlk = null; lastId = seg.id;
+          continue;
+        }
+        const isNew = cur.ts > o.newSince && cur.by !== me().id;
+        const forMe = forMeSeg(seg);
+        const cont = !!prevSeg && prevSeg.author === seg.author && seg.ts - prevSeg.ts <= 5 * 60 * 1000;
+        const isRoot = inThread && tview && seg.id === tview.root;
+        const blk = el('div', 'sh-seg' + (isNew ? ' new' : '') + (forMe ? ' forme' : '') + (cont ? ' cont' : '') + (seg.pinned ? ' pinned' : '') + (isRoot ? ' sh-troot' : ''));
+        if (cont && prevBlk) prevBlk.classList.add('has-cont');
+        blk.dataset.sid = seg.id;
+        if (isNew && !firstNew && !inThread) firstNew = blk;
+        blk.style.setProperty('--uc', who(seg.author).color);
+        // cabeçalho: nome e hora (nas mensagens seguidas da mesma pessoa, só os avisos — a hora vai para a linha de ações)
+        const h = el('div', 'sh-sh');
+        if (!cont) h.append(nameSpan(seg.author), el('span', 'sh-time', fmt(seg.ts)));
+        const lastEdit = [...seg.versions].reverse().find((v) => v.kind === 'edit' || v.kind === 'restore');
+        if (lastEdit) {
+          const e = el('span', 'sh-edited');
+          if (cont) { e.textContent = lastEdit.kind === 'restore' ? '✎ restaurado' : '✎ editado'; e.title = `${lastEdit.kind === 'restore' ? 'Restaurado por' : 'Editado por'} ${who(lastEdit.by).name} · ${fmt(lastEdit.ts)}`; }
+          else e.append(lastEdit.kind === 'restore' ? 'restaurado por ' : 'editado por ', nameSpan(lastEdit.by), ` · ${fmt(lastEdit.ts)}`);
+          h.append(e);
+        }
+        if (isNew) h.append(el('span', 'sh-new', 'novo'));
+        if (forMe) h.append(el('span', 'sh-forme', '@ para você'));
+        if (seg.pinned) { const pn = el('span', 'sh-pinned', cont ? '📌' : `📌 fixada por ${who(seg.pinned.by).name}`); pn.title = `Fixada por ${who(seg.pinned.by).name} · ${fmt(seg.pinned.ts)}`; h.append(pn); }
+        if (h.childNodes.length) blk.append(h);
+        // ações: numa linha embaixo da mensagem (aparece ao passar o mouse), sem cobrir o texto
+        const acts = el('div', 'sh-acts');
+        if (cont) acts.append(el('span', 'sh-time', fmt(seg.ts)));
+        if (n.role !== 'read') { const rp = el('button', 'sh-ic sh-ic-txt', '↩ Responder'); rp.title = inThread ? 'Responder a esta mensagem' : 'Responder (abre a conversa ao lado)'; rp.onclick = () => setReply(seg); acts.append(rp); }
+        if (seg.canEdit) {
+          if (seg.type !== 'sticker') { const ed = el('button', 'sh-ic', '✎'); ed.title = seg.author === me().id ? 'Editar (a versão antiga fica guardada)' : 'Editar a mensagem de outra pessoa (a versão antiga fica guardada)'; ed.onclick = () => startEdit(seg); acts.append(ed); }
+          const dl = el('button', 'sh-ic', '🗑'); dl.title = 'Apagar (dá para restaurar)'; dl.onclick = () => delSeg(seg);
+          acts.append(dl);
+        }
+        const hb = el('button', 'sh-ic', '👁'); hb.title = 'Ocultar esta mensagem e as respostas a ela (fica só o nome; volta sozinha se alguém interagir)'; hb.onclick = () => toggleHide(seg); acts.append(hb);
+        if (n.role !== 'read') { const pb = el('button', 'sh-ic' + (seg.pinned ? ' on' : ''), '📌'); pb.title = seg.pinned ? 'Desafixar esta mensagem' : 'Fixar esta mensagem no alto da conversa'; pb.onclick = () => togglePin(seg); acts.append(pb); }
+        const hi = el('button', 'sh-ic', '🕘'); hi.title = `Histórico (${seg.versions.length} versão/ões)`; hi.onclick = () => history(seg);
+        acts.append(hi);
+        if (seg.replyTo && seg.replyTo !== lastId) blk.append(quoteOf(seg, n));
+        if (o.editing && o.editing.sid === seg.id) {
+          const box = el('div', 'sh-edit');
+          const ta = el('textarea', 'sh-ta');
+          ta.value = o.editing.text != null ? o.editing.text : cur.text;
+          ta.addEventListener('input', () => mentionUpdate(ta));
+          ta.addEventListener('keydown', (e) => { if (mentionKey(e)) { e.stopPropagation(); return; } if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) insertAt(ta, '\n'); else saveEdit(seg, ta.value); } else if (e.key === 'Escape') { o.editing = null; renderNote(); } e.stopPropagation(); });
+          ta.addEventListener('paste', (e) => { const fs = clipFiles(e); if (fs.length) { e.preventDefault(); e.stopPropagation(); upload(fs, ta); } });
+          const bar = el('div', 'sh-compbar');
+          const ok = el('button', 'sh-send', 'Salvar'); ok.onclick = () => saveEdit(seg, ta.value);
+          const no = el('button', 'sh-btn', 'Cancelar'); no.onclick = () => { o.editing = null; renderNote(); };
+          bar.append(el('span', 'sh-upl', seg.author !== me().id ? `Você está editando o texto de ${who(seg.author).name}. A versão dele fica guardada.` : ''), el('span', 'sh-sp'), no, ok);
+          box.append(spellBox(ta), bar);
+          blk.append(box);
+          setTimeout(() => ta.focus(), 0);
+        } else if (seg.type === 'sticker') {
+          const sb = el('div', 'sh-sticker');
+          if (seg.sticker && seg.sticker.file) { const im = el('img'); im.src = fileUrl(seg.sticker.file); im.alt = 'sticker'; im.onclick = () => lightbox(im.src); sb.append(im); }
+          else sb.append(el('span', 'sh-bigemoji', (seg.sticker && seg.sticker.emoji) || '❔'));
+          blk.append(sb);
+        } else blk.append(body(cur.text, seg));
+        const rx = reactionsRow(seg, n);
+        const addRx = rx.querySelector('.sh-react.add');
+        if (addRx) { addRx.className = 'sh-ic sh-pickbtn'; addRx.textContent = '☺＋'; acts.append(addRx); } // reagir também fica na linha de ações
+        if (rx.childNodes.length) blk.append(rx);
+        if (!inThread) { const tlk = threadLink(seg); if (tlk) blk.append(tlk); }
+        const checks = seg.versions.filter((v) => v.kind === 'check');
+        if (checks.length) {
+          const log = el('div', 'sh-log');
+          const shown = blk._all ? checks : checks.slice(-3);
+          for (const v of shown) { const l = el('div', 'sh-logl'); l.append('● ', nameSpan(v.by), ` ${v.label || 'marcou'} · ${fmt(v.ts)}`); log.append(l); }
+          if (checks.length > 3) { const m = el('button', 'sh-link', `ver as ${checks.length} marcações`); m.onclick = () => history(seg); log.append(m); }
+          blk.append(log);
+        }
+        if (acts.childNodes.length) blk.append(acts);
+        list.append(blk);
+        prevSeg = seg; prevBlk = blk; lastId = seg.id;
       }
-      if (hid.has(seg.id)) { // só o nome + Exibir
-        const row = el('div', 'sh-seg sh-hidrow');
-        row.dataset.sid = seg.id;
-        row.style.setProperty('--uc', who(seg.author).color);
-        const k = descendants(n, seg.id).length;
-        row.append(nameSpan(seg.author), el('span', 'sh-hidnote', ` · mensagem oculta${k ? ` · ${k} resposta${k > 1 ? 's' : ''} oculta${k > 1 ? 's' : ''}` : ''}`), el('span', 'sh-sp'));
-        const eb = el('button', 'sh-btn sh-hidbtn', '👁 Exibir'); eb.title = 'Mostrar a mensagem de novo'; eb.onclick = (e) => { e.stopPropagation(); toggleHide(seg); };
-        row.append(eb);
-        row.onclick = () => toggleHide(seg);
-        list.append(row);
-        prevSeg = null; prevBlk = null;
-        continue;
-      }
-      const isNew = cur.ts > o.newSince && cur.by !== me().id;
-      const tgtSeg = seg.replyTo && n.segments.find((x) => x.id === seg.replyTo);
-      const forMe = seg.author !== me().id && ((seg.mnt && seg.mnt[me().id] > o.newSince) || (tgtSeg && tgtSeg.author === me().id && seg.ts > o.newSince));
-      const cont = !!prevSeg && prevSeg.author === seg.author && seg.ts - prevSeg.ts <= 5 * 60 * 1000;
-      const blk = el('div', 'sh-seg' + (isNew ? ' new' : '') + (forMe ? ' forme' : '') + (cont ? ' cont' : '') + (seg.pinned ? ' pinned' : ''));
-      if (cont && prevBlk) prevBlk.classList.add('has-cont');
-      blk.dataset.sid = seg.id;
-      if (isNew && !firstNew) firstNew = blk;
-      blk.style.setProperty('--uc', who(seg.author).color);
-      const h = el('div', 'sh-sh');
-      h.append(nameSpan(seg.author), el('span', 'sh-time', fmt(seg.ts)));
-      const lastEdit = [...seg.versions].reverse().find((v) => v.kind === 'edit' || v.kind === 'restore');
-      if (lastEdit) {
-        const e = el('span', 'sh-edited');
-        if (cont) { e.textContent = lastEdit.kind === 'restore' ? '✎ restaurado' : '✎ editado'; e.title = `${lastEdit.kind === 'restore' ? 'Restaurado por' : 'Editado por'} ${who(lastEdit.by).name} · ${fmt(lastEdit.ts)}`; }
-        else e.append(lastEdit.kind === 'restore' ? 'restaurado por ' : 'editado por ', nameSpan(lastEdit.by), ` · ${fmt(lastEdit.ts)}`);
-        h.append(e);
-      }
-      if (isNew) h.append(el('span', 'sh-new', 'novo'));
-      if (forMe) h.append(el('span', 'sh-forme', '@ para você'));
-      if (seg.pinned) { const pn = el('span', 'sh-pinned', cont ? '📌' : `📌 fixada por ${who(seg.pinned.by).name}`); pn.title = `Fixada por ${who(seg.pinned.by).name} · ${fmt(seg.pinned.ts)}`; h.append(pn); }
-      h.append(el('span', 'sh-sp'));
-      if (n.role !== 'read') { const rp = el('button', 'sh-ic', '↩'); rp.title = 'Responder'; rp.onclick = () => setReply(seg); h.append(rp); }
-      if (seg.replyTo || kids.get(seg.id)) { const tb = el('button', 'sh-ic', '💬'); tb.title = 'Ver só esta conversa (a mensagem e as respostas)'; tb.onclick = () => openThread(seg); h.append(tb); }
-      if (seg.canEdit) {
-        if (seg.type !== 'sticker') { const ed = el('button', 'sh-ic', '✎'); ed.title = seg.author === me().id ? 'Editar (a versão antiga fica guardada)' : 'Editar a mensagem de outra pessoa (a versão antiga fica guardada)'; ed.onclick = () => startEdit(seg); h.append(ed); }
-        const dl = el('button', 'sh-ic', '🗑'); dl.title = 'Apagar (dá para restaurar)'; dl.onclick = () => delSeg(seg);
-        h.append(dl);
-      }
-      const hb = el('button', 'sh-ic', '👁'); hb.title = 'Ocultar esta mensagem e as respostas a ela (fica só o nome; volta sozinha se alguém interagir)'; hb.onclick = () => toggleHide(seg); h.append(hb);
-      if (n.role !== 'read') { const pb = el('button', 'sh-ic' + (seg.pinned ? ' on' : ''), '📌'); pb.title = seg.pinned ? 'Desafixar esta mensagem' : 'Fixar esta mensagem no alto da conversa'; pb.onclick = () => togglePin(seg); h.append(pb); }
-      const hi = el('button', 'sh-ic', '🕘'); hi.title = `Histórico (${seg.versions.length} versão/ões)`; hi.onclick = () => history(seg);
-      h.append(hi);
-      blk.append(h);
-      if (seg.replyTo) blk.append(quoteOf(seg, n));
-      if (o.editing && o.editing.sid === seg.id) {
-        const box = el('div', 'sh-edit');
-        const ta = el('textarea', 'sh-ta');
-        ta.value = o.editing.text != null ? o.editing.text : cur.text;
-        ta.addEventListener('input', () => mentionUpdate(ta));
-        ta.addEventListener('keydown', (e) => { if (mentionKey(e)) { e.stopPropagation(); return; } if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) insertAt(ta, '\n'); else saveEdit(seg, ta.value); } else if (e.key === 'Escape') { o.editing = null; renderNote(); } e.stopPropagation(); });
-        ta.addEventListener('paste', (e) => { const fs = clipFiles(e); if (fs.length) { e.preventDefault(); e.stopPropagation(); upload(fs, ta); } });
-        const bar = el('div', 'sh-compbar');
-        const ok = el('button', 'sh-send', 'Salvar'); ok.onclick = () => saveEdit(seg, ta.value);
-        const no = el('button', 'sh-btn', 'Cancelar'); no.onclick = () => { o.editing = null; renderNote(); };
-        bar.append(el('span', 'sh-upl', seg.author !== me().id ? `Você está editando o texto de ${who(seg.author).name}. A versão dele fica guardada.` : ''), el('span', 'sh-sp'), no, ok);
-        box.append(spellBox(ta), bar);
-        blk.append(box);
-        setTimeout(() => ta.focus(), 0);
-      } else if (seg.type === 'sticker') {
-        const sb = el('div', 'sh-sticker');
-        if (seg.sticker && seg.sticker.file) { const im = el('img'); im.src = fileUrl(seg.sticker.file); im.alt = 'sticker'; im.onclick = () => lightbox(im.src); sb.append(im); }
-        else sb.append(el('span', 'sh-bigemoji', (seg.sticker && seg.sticker.emoji) || '❔'));
-        blk.append(sb);
-      } else blk.append(body(cur.text, seg));
-      blk.append(reactionsRow(seg, n));
-      if (kids.get(seg.id) && !o.thread) { const k = kids.get(seg.id); const tl = el('button', 'sh-threadlink', `💬 ${k} resposta${k > 1 ? 's' : ''}`); tl.title = 'Ver só esta conversa'; tl.onclick = () => openThread(seg); blk.append(tl); }
-      const checks = seg.versions.filter((v) => v.kind === 'check');
-      if (checks.length) {
-        const log = el('div', 'sh-log');
-        const shown = blk._all ? checks : checks.slice(-3);
-        for (const v of shown) { const l = el('div', 'sh-logl'); l.append('● ', nameSpan(v.by), ` ${v.label || 'marcou'} · ${fmt(v.ts)}`); log.append(l); }
-        if (checks.length > 3) { const m = el('button', 'sh-link', `ver as ${checks.length} marcações`); m.onclick = () => history(seg); log.append(m); }
-        blk.append(log);
-      }
-      list.append(blk);
-      prevSeg = seg; prevBlk = blk;
+    };
+    drawSegs(list, segs, false);
+    // painel da conversa
+    o.ui.side.hidden = !o.thread;
+    tl.textContent = '';
+    if (o.thread) {
+      const tsegs = n.segments.filter((x) => o.thread.ids.has(x.id));
+      const live = tsegs.filter((x) => !x.deleted).length;
+      o.ui.sideTitle.textContent = `Conversa · ${live} mensage${live === 1 ? 'm' : 'ns'}`;
+      drawSegs(tl, tsegs, true);
     }
     drawPending();
     drawPinUi();
     if (first) { if (firstNew) list.scrollTop = Math.max(0, firstNew.offsetTop - 60); else list.scrollTop = list.scrollHeight; }
     else if (wasBottom) list.scrollTop = list.scrollHeight;
     else list.scrollTop = prevTop;
+    if (o.thread) tl.scrollTop = tWasBottom ? tl.scrollHeight : tPrevTop;
   }
 
   const POLICY_SHORT = { author: 'só o autor edita', all: 'todos que escrevem editam' };
@@ -1385,13 +1451,13 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     queueSend(o, text);
     o.ui.composer.focus();
   }
-  function queueSend(o, text) {
-    const reply = o.replyTo;
-    const p = { id: 'p' + (++pendSeq), text, replyTo: reply ? reply.id : threadTarget(), state: 'sending', ts: Date.now() };
+  function queueSend(o, text, replyTo) { // replyTo só vem do painel da conversa; o campo principal manda para o fluxo
+    const p = { id: 'p' + (++pendSeq), text, replyTo, state: 'sending', ts: Date.now() };
     o.pending.push(p);
     clearReply();
     drawPending();
-    o.ui.list.scrollTop = o.ui.list.scrollHeight;
+    const l = replyTo ? o.ui.tlist : o.ui.list;
+    l.scrollTop = l.scrollHeight;
     enqueue(o, p);
   }
   function enqueue(o, p) { o.chain = (o.chain || Promise.resolve()).then(() => transmit(o, p)); }
@@ -1411,16 +1477,19 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     if (!o.note) return;
     if (!o.note.segments.some((g) => g.id === seg.id)) o.note.segments.push({ ...seg, canEdit: true });
     cacheSoon(o);
-    if (open === o) { renderNote(); o.ui.list.scrollTop = o.ui.list.scrollHeight; }
+    if (open === o) { renderNote(); const l = seg.replyTo ? o.ui.tlist : o.ui.list; l.scrollTop = l.scrollHeight; }
   }
   function drawPending() {
     const o = open;
     if (!o || !o.ui) return;
-    const list = o.ui.list;
+    drawPendingIn(o, o.ui.list, o.pending.filter((p) => !p.replyTo));
+    drawPendingIn(o, o.ui.tlist, o.thread ? o.pending.filter((p) => p.replyTo && o.thread.ids.has(p.replyTo)) : []);
+  }
+  function drawPendingIn(o, list, items) {
     for (const e of list.querySelectorAll('.sh-pending')) e.remove();
-    if (o.thread || !o.pending.length) return;
+    if (!items.length) return;
     const wasBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
-    for (const p of o.pending) {
+    for (const p of items) {
       const blk = el('div', 'sh-seg sh-pending' + (p.state === 'failed' ? ' failed' : ''));
       blk.style.setProperty('--uc', who(me().id).color);
       const h = el('div', 'sh-sh');
@@ -1434,7 +1503,13 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
         bar.append(el('span', 'sh-pend-err', p.err || 'Falhou'));
         const rb = el('button', 'sh-btn', 'Reenviar'); rb.onclick = () => { drawPending(); enqueue(o, p); };
         const db = el('button', 'sh-btn', 'Descartar');
-        db.onclick = () => { o.pending = o.pending.filter((x) => x !== p); o.ui.composer.value = o.ui.composer.value ? p.text + '\n' + o.ui.composer.value : p.text; drafts.set(o.nid, o.ui.composer.value); drawPending(); };
+        db.onclick = () => {
+          o.pending = o.pending.filter((x) => x !== p);
+          const ta = p.replyTo ? o.ui.tcomp : o.ui.composer; // o texto volta para o campo de onde saiu
+          ta.value = ta.value ? p.text + '\n' + ta.value : p.text;
+          if (!p.replyTo) drafts.set(o.nid, ta.value);
+          drawPending();
+        };
         bar.append(rb, db); blk.append(bar);
       }
       list.append(blk);
@@ -1888,7 +1963,7 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     if (!o || o.sending) return; // clique repetido não manda a figurinha duas vezes
     o.sending = true;
     try {
-      const r = await call('POST', `/api/notes/${o.nid}/segments`, { sticker, replyTo: o.replyTo ? o.replyTo.id : threadTarget() });
+      const r = await call('POST', `/api/notes/${o.nid}/segments`, { sticker });
       if (!(r.s >= 200 && r.s < 300)) { env.toast((r.j && r.j.error) || 'Não consegui enviar o sticker'); return; }
       clearReply();
       appendSent(o, r.j);
@@ -1977,7 +2052,7 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     } catch { return file; }
   }
   const sizeOf = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
-  function attachModal(files) {
+  function attachModal(files, toThread) { // toThread: veio do painel da conversa (o anexo entra como resposta)
     const o = open;
     if (!o || !files.length) return;
     if (document.querySelector('.sh-att')) return;
@@ -1986,7 +2061,7 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     const top = el('div', 'sh-att-top'); const x = el('button', 'sh-att-x', '✕'); x.title = 'Fechar (Esc)'; top.append(x);
     const stage = el('div', 'sh-att-stage');
     const bottom = el('div', 'sh-att-bottom');
-    const capRow = el('div', 'sh-att-caprow'); const cap = el('input', 'sh-att-cap'); cap.placeholder = 'Digite uma mensagem'; const pre = o.ui.composer.value; cap.value = pre; capRow.append(cap);
+    const capRow = el('div', 'sh-att-caprow'); const cap = el('input', 'sh-att-cap'); cap.placeholder = 'Digite uma mensagem'; const srcTa = toThread ? o.ui.tcomp : o.ui.composer; const pre = srcTa.value; cap.value = pre; capRow.append(cap);
     const strip = el('div', 'sh-att-strip');
     const send = el('button', 'sh-att-send', '➤'); send.title = 'Enviar (Enter)';
     const foot = el('div', 'sh-att-foot'); foot.append(el('span', 'sh-sp'), strip, el('span', 'sh-sp'), send);
@@ -2054,11 +2129,11 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
           lines.push(it.img ? `![${nm}](srv-file:${id})` : /^video\//.test(f.type) ? `![${nm}](srv-file:${id}#video)` : `[📎 ${nm}](srv-file:${id})`);
         }
         const text = lines.join('\n') + (cap.value.trim() ? '\n\n' + cap.value.trim() : '');
-        const reply = o.replyTo;
-        const r = await call('POST', `/api/notes/${o.nid}/segments`, { text, replyTo: reply ? reply.id : threadTarget() });
+        const replyTo = toThread && o.thread ? (o.replyTo ? o.replyTo.id : threadTarget()) : undefined;
+        const r = await call('POST', `/api/notes/${o.nid}/segments`, { text, replyTo });
         if (!(r.s >= 200 && r.s < 300)) throw new Error((r.j && r.j.error) || 'Não consegui enviar');
-        if (o.ui.composer.value === pre) { o.ui.composer.value = ''; drafts.delete(o.nid); compPreview(); } // o texto que estava no campo foi junto
-        if (open === o) { clearReply(); o.ui.list.scrollTop = 1e9; }
+        if (srcTa.value === pre) { srcTa.value = ''; if (!toThread) { drafts.delete(o.nid); compPreview(); } } // o texto que estava no campo foi junto
+        if (open === o && toThread) clearReply();
         appendSent(o, r.j);
         busy = false; close();
       } catch (e) { busy = false; send.disabled = false; msg.textContent = e.message || 'Falhou'; }

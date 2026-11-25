@@ -3,6 +3,10 @@
 Formato da versão: `1.{melhorias}.{ajustes}` — melhoria = funcionalidade nova (zera os ajustes); ajuste = correção.
 Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 
+## 1.54.0 — 2026-11-25
+- **Novo:** nas notas compartilhadas, as respostas abrem numa conversa ao lado (como no Slack); a mensagem original mostra quantas respostas tem, quem respondeu e a hora da última
+- **Melhoria:** os botões de cada mensagem (responder, editar, apagar, ocultar, fixar, histórico e reagir) ficam numa linha embaixo dela e não cobrem mais o texto
+
 ## 1.53.0 — 2026-11-25
 - **Melhoria:** as notas rolam além do fim, como no Sublime (a última linha pode subir até o topo; notas compartilhadas ficam como antes)
 - **Novo:** botão direito na guia salva ganhou Copiar caminho do arquivo, Copiar arquivo (para colar no Explorer) e Mostrar no Explorer
