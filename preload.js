@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('api', {
   mkdir: inv('fs:mkdir'),
   trash: inv('fs:trash'),
   reveal: inv('shell:reveal'),
+  copyFile: inv('shell:copyFile'),
   exportPick: inv('export:pick'),
   exportWrite: inv('export:write'),
   exportImage: inv('export:image'),

@@ -1,7 +1,7 @@
 import { EditorState, EditorSelection, Compartment, StateField, StateEffect, Transaction, RangeSetBuilder, Prec } from '@codemirror/state';
 import { diffLines } from './diff.js';
 import { FORMATS, detectKind, sqlDialect } from './formatters.js';
-import { EditorView, Decoration, ViewPlugin, MatchDecorator, keymap } from '@codemirror/view';
+import { EditorView, Decoration, ViewPlugin, MatchDecorator, keymap, scrollPastEnd } from '@codemirror/view';
 import { basicSetup } from 'codemirror';
 import {
   copyLineDown, deleteLine, selectLine, moveLineUp, moveLineDown,
@@ -577,10 +577,11 @@ function toggleOverwrite() {
   $('stIns').textContent = overwrite ? 'SOBRESCREVER' : 'INSERIR';
   toast(overwrite ? 'Modo sobrescrever (tecla Insert volta ao normal)' : 'Modo inserir');
 }
-function makeState(text) {
+function makeState(text, shared) {
   return EditorState.create({
     doc: text,
     extensions: [
+      shared ? [] : scrollPastEnd(), // como no Sublime: dá para rolar até a última linha ficar no topo (notas compartilhadas ficam de fora)
       pinsExt(),
       overwriteExt,
       basicSetup,
@@ -2073,7 +2074,7 @@ let shTab = null;
 function openSharedTab(srv) {
   const p = `srv:${srv.conn}/${srv.pid}/${srv.nid}`;
   let tab = tabs.find((t) => t.path === p);
-  if (!tab) { tab = { path: p, srv: { ...srv }, state: makeState(''), dirty: false, lang: '', enc: 'utf8', eol: 'lf' }; tabs.push(tab); }
+  if (!tab) { tab = { path: p, srv: { ...srv }, state: makeState('', true), dirty: false, lang: '', enc: 'utf8', eol: 'lf' }; tabs.push(tab); }
   activate(tab);
 }
 function setSharedTabTitle(conn, nid, title) {
@@ -4575,6 +4576,10 @@ $('openFiles').addEventListener('contextmenu', (e) => {
       if (t !== active) items.push(['Abrir ao lado', () => openBeside(t)], ['Comparar com a aba atual', () => showSideBySide([active, t], true)], null);
       items.push(['Mover para grupo…', () => groupTabPalette(t)], ['Novo grupo com esta aba…', () => newGroup(null, t)]);
       if (t.groupId) items.push(['Tirar do grupo', () => assignTab(t, null)]);
+      if (!t.srv && !isUntitledPath(t.path)) items.push(null,
+        ['Copiar caminho do arquivo', () => copyText(t.path).then(() => toast('Caminho copiado: ' + t.path), () => toast('Não consegui copiar o caminho'))],
+        ['Copiar arquivo', async () => toast(await api.copyFile(t.path) ? 'Arquivo copiado: cole no Explorer com Ctrl+V' : 'Não consegui copiar o arquivo')],
+        ['Mostrar no Explorer', () => api.reveal(t.path)]);
       items.push(null, ['Fechar aba', () => closeTab(t)]);
     }
   } else {

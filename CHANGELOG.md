@@ -3,6 +3,10 @@
 Formato da versão: `1.{melhorias}.{ajustes}` — melhoria = funcionalidade nova (zera os ajustes); ajuste = correção.
 Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 
+## 1.53.0 — 2026-11-25
+- **Melhoria:** as notas rolam além do fim, como no Sublime (a última linha pode subir até o topo; notas compartilhadas ficam como antes)
+- **Novo:** botão direito na guia salva ganhou Copiar caminho do arquivo, Copiar arquivo (para colar no Explorer) e Mostrar no Explorer
+
 ## 1.52.0 — 2026-11-23
 - **Novo:** botões voltar e avançar (Alt+← e Alt+→ e botões do mouse) para ir ao lugar onde você estava, como no Visual Studio
 - **Novo:** barra superior com dois estilos em Preferências: completa (menus e linha de atalhos) ou simplificada (menu ☰, setas e busca)

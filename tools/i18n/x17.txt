@@ -1,0 +1,6 @@
+Copiar caminho do arquivo§Copy file path§Copiar ruta del archivo
+Caminho copiado: §Path copied: §Ruta copiada: 
+Não consegui copiar o caminho§Could not copy the path§No se pudo copiar la ruta
+Copiar arquivo§Copy file§Copiar archivo
+Arquivo copiado: cole no Explorer com Ctrl+V§File copied: paste it in Explorer with Ctrl+V§Archivo copiado: pégalo en el Explorador con Ctrl+V
+Não consegui copiar o arquivo§Could not copy the file§No se pudo copiar el archivo

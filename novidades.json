@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.53.0",
+    "date": "2026-11-25",
+    "items": [
+      {
+        "tipo": "melhoria",
+        "texto": "as notas rolam além do fim, como no Sublime (a última linha pode subir até o topo; notas compartilhadas ficam como antes)"
+      },
+      {
+        "tipo": "novo",
+        "texto": "botão direito na guia salva ganhou Copiar caminho do arquivo, Copiar arquivo (para colar no Explorer) e Mostrar no Explorer"
+      }
+    ]
+  },
+  {
     "version": "1.52.0",
     "date": "2026-11-23",
     "items": [

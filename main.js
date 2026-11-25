@@ -519,6 +519,12 @@ ipcMain.handle('dialog:ask', async (_e, message, buttons) => {
 ipcMain.handle('fs:mkdir', (_e, p) => fs.mkdir(p, { recursive: true }));
 ipcMain.handle('fs:trash', (_e, p) => shell.trashItem(p));
 ipcMain.handle('shell:reveal', (_e, p) => shell.showItemInFolder(p));
+// copia o ARQUIVO para a área de transferência (dá para colar no Explorer, como o Ctrl+C de lá)
+ipcMain.handle('shell:copyFile', (_e, p) => new Promise((resolve) => {
+  if (process.platform !== 'win32') return resolve(false);
+  require('child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Set-Clipboard -LiteralPath $env:TT_COPY_FILE'],
+    { windowsHide: true, env: { ...process.env, TT_COPY_FILE: p } }, (err) => resolve(!err));
+}));
 
 /* ── importar do Sublime Text e do Obsidian (somente leitura) ── */
 // JSON "solto" do Sublime: aceita comentários // e /* */ e vírgulas sobrando.
