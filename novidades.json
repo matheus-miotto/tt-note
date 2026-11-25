@@ -9,7 +9,11 @@
       },
       {
         "tipo": "melhoria",
-        "texto": "os botões de cada mensagem (responder, editar, apagar, ocultar, fixar, histórico e reagir) ficam numa linha embaixo dela e não cobrem mais o texto"
+        "texto": "os botões de cada mensagem (responder, reagir, fixar, editar, ocultar, histórico e apagar) viraram uma barrinha flutuante no canto de baixo, com ícones novos; não cobrem mais o texto nem empurram as outras mensagens"
+      },
+      {
+        "tipo": "novo",
+        "texto": "a conversa ao lado tem emoji, figurinhas, anexar e enquete, como o campo principal"
       }
     ]
   },

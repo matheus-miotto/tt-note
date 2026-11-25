@@ -601,12 +601,17 @@ html, body { display: flex; flex-direction: column; }
 .sh-tav { width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; background: var(--uc, var(--accent)); color: var(--bg); }
 .sh-tlast { color: var(--dim); }
 .sh-del .sh-threadlink { margin-top: 0; }
-/* ações da mensagem: linha embaixo, só ao passar o mouse (não cobre o texto) */
-.sh-acts { display: none; align-items: center; gap: 2px; margin-top: 6px; padding-top: 4px; border-top: 1px dashed var(--border); }
-.sh-seg:hover > .sh-acts, .sh-seg:focus-within > .sh-acts { display: flex; }
-.sh-acts .sh-time { font-size: 11px; margin-right: 6px; }
-.sh-acts .sh-ic { opacity: .8; }
-.sh-ic-txt { font-size: 12px; padding: 1px 7px; }
+/* ações da mensagem: barrinha flutuante no canto de baixo à direita, só ao passar o mouse (não empurra as outras mensagens) */
+.sh-acts { position: absolute; right: 12px; bottom: 0; transform: translateY(50%); z-index: 3; display: flex; align-items: center; gap: 1px; padding: 2px; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, .28); opacity: 0; pointer-events: none; transition: opacity .12s; }
+.sh-seg:hover > .sh-acts, .sh-acts:focus-within { opacity: 1; pointer-events: auto; }
+.sh-seg:hover { z-index: 2; }
+.sh-ab { display: inline-flex; align-items: center; gap: 5px; height: 26px; min-width: 26px; padding: 0 5px; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font: inherit; font-size: 12px; cursor: pointer; }
+.sh-ab:hover { background: var(--hover); color: var(--strong); }
+.sh-ab.on { color: var(--accent); }
+.sh-ab.danger:hover { color: var(--red); background: color-mix(in srgb, var(--red) 16%, transparent); }
+.sh-ab-txt { padding: 0 8px 0 6px; color: var(--fg); }
+.sh-absep { width: 1px; height: 16px; margin: 0 3px; background: var(--border); }
+.sh-abtime { padding: 0 6px 0 5px; color: var(--dim); font-size: 11px; }
 /* painel lateral da conversa (como no Slack) */
 .sh-body { flex: 1; min-height: 0; display: flex; }
 .sh-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -987,3 +992,8 @@ body.distraction #toolbar { display: none !important; }
 #submenu2 { z-index: 42; }
 
 #menu .ch, #submenu .ch, #submenu2 .ch { padding: 6px 14px 2px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); cursor: default; }
+.sh-tcomp .sh-compbar { gap: 6px; flex-wrap: nowrap; }
+.sh-tcomp .sh-btn { white-space: nowrap; }
+.sh-replybar b { flex: none; }
+.sh-rtext { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-replybar .sh-ic { flex: none; opacity: .8; }

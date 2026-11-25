@@ -5,7 +5,8 @@ Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 
 ## 1.54.0 — 2026-11-25
 - **Novo:** nas notas compartilhadas, as respostas abrem numa conversa ao lado (como no Slack); a mensagem original mostra quantas respostas tem, quem respondeu e a hora da última
-- **Melhoria:** os botões de cada mensagem (responder, editar, apagar, ocultar, fixar, histórico e reagir) ficam numa linha embaixo dela e não cobrem mais o texto
+- **Melhoria:** os botões de cada mensagem (responder, reagir, fixar, editar, ocultar, histórico e apagar) viraram uma barrinha flutuante no canto de baixo, com ícones novos; não cobrem mais o texto nem empurram as outras mensagens
+- **Novo:** a conversa ao lado tem emoji, figurinhas, anexar e enquete, como o campo principal
 
 ## 1.53.0 — 2026-11-25
 - **Melhoria:** as notas rolam além do fim, como no Sublime (a última linha pode subir até o topo; notas compartilhadas ficam como antes)

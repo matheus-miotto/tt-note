@@ -600,31 +600,38 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
       e.stopPropagation();
     });
     ui.composer.addEventListener('paste', (e) => { const fs = clipFiles(e); if (fs.length) { e.preventDefault(); e.stopPropagation(); attachModal(fs); } });
-    const bar = el('div', 'sh-compbar');
-    const attach = el('button', 'sh-btn', '📎 Anexar'); attach.title = 'Imagem, arquivo ou vídeo';
-    const fi = document.createElement('input'); fi.type = 'file'; fi.multiple = true; fi.hidden = true;
-    fi.onchange = () => { attachModal([...fi.files]); fi.value = ''; };
-    attach.onclick = () => fi.click();
-    const emo = el('button', 'sh-btn sh-pickbtn', '😊'); emo.title = 'Emoji e stickers';
-    emo.onclick = () => { if (picker) closePicker(); else openPicker(emo, { stickers: false, keepOpen: true, onEmoji: (e) => insertAt(ui.composer, e), onSticker: sendSticker }); };
-    const stk = el('button', 'sh-btn sh-pickbtn', '🏷 Figurinhas'); stk.title = 'Figurinhas: usar, criar e guardar';
-    stk.onclick = () => { if (picker) closePicker(); else openStickerPanel(stk); };
+    // barra de baixo do campo (emoji, figurinhas, anexar, enquete): a mesma no fluxo e no painel da conversa
+    const toolBar = (ta, toThread) => {
+      const tb = el('div', 'sh-compbar');
+      const attach = el('button', 'sh-btn', '📎 Anexar'); attach.title = 'Imagem, arquivo ou vídeo';
+      const fi = document.createElement('input'); fi.type = 'file'; fi.multiple = true; fi.hidden = true;
+      fi.onchange = () => { attachModal([...fi.files], toThread); fi.value = ''; };
+      attach.onclick = () => fi.click();
+      const emo = el('button', 'sh-btn sh-pickbtn', '😊'); emo.title = 'Emoji e stickers';
+      emo.onclick = () => { if (picker) closePicker(); else { stickerToThread = toThread; openPicker(emo, { stickers: false, keepOpen: true, onEmoji: (e) => insertAt(ta, e), onSticker: sendSticker }); } };
+      const stk = el('button', 'sh-btn sh-pickbtn', '🏷 Figurinhas'); stk.title = 'Figurinhas: usar, criar e guardar';
+      stk.onclick = () => { if (picker) closePicker(); else { stickerToThread = toThread; openStickerPanel(stk); } };
+      const pbtn = el('button', 'sh-btn', '📊 Enquete'); pbtn.title = 'Criar uma enquete (uma ou várias escolhas)';
+      pbtn.onclick = async () => {
+        const o0 = open; if (!o0) return;
+        const saveImage = async (file) => { // otimiza (como nos anexos) e envia ao projeto; a opção guarda só o endereço
+          const f = await optimizeImage(file);
+          const name = f.name && f.name.toLowerCase() !== 'image.png' ? f.name : `imagem ${fmt(Date.now()).replace(/[/:]/g, '-')}.png`;
+          const r = await api.srvUpload(cid, o0.pid, name, f.type, await f.arrayBuffer());
+          if (!(r.s >= 200 && r.s < 300)) throw new Error((r.j && r.j.error) || 'o servidor recusou');
+          return { src: 'srv-file:' + r.j.id, alt: name.replace(/\.[^.]+$/, '') };
+        };
+        const r = await openPollDialog({ shared: true, okLabel: 'Enviar enquete', saveImage });
+        if (r && open) queueSend(open, buildPoll(r), toThread && open.thread ? (open.replyTo ? open.replyTo.id : threadTarget()) : undefined);
+      };
+      if (toThread) { stk.textContent = '🏷'; attach.textContent = '📎'; pbtn.textContent = '📊'; stk.title = 'Figurinhas'; attach.title = 'Anexar imagem, arquivo ou vídeo'; pbtn.title = 'Enquete'; } // painel estreito: só os ícones
+      tb.append(emo, stk, attach, pbtn, fi);
+      return tb;
+    };
     ui.send = el('button', 'sh-send', 'Enviar'); ui.send.onclick = send;
     ui.status = el('span', 'sh-upl');
-    const pbtn = el('button', 'sh-btn', '📊 Enquete'); pbtn.title = 'Criar uma enquete (uma ou várias escolhas)';
-    pbtn.onclick = async () => {
-      const o0 = open; if (!o0) return;
-      const saveImage = async (file) => { // otimiza (como nos anexos) e envia ao projeto; a opção guarda só o endereço
-        const f = await optimizeImage(file);
-        const name = f.name && f.name.toLowerCase() !== 'image.png' ? f.name : `imagem ${fmt(Date.now()).replace(/[/:]/g, '-')}.png`;
-        const r = await api.srvUpload(cid, o0.pid, name, f.type, await f.arrayBuffer());
-        if (!(r.s >= 200 && r.s < 300)) throw new Error((r.j && r.j.error) || 'o servidor recusou');
-        return { src: 'srv-file:' + r.j.id, alt: name.replace(/\.[^.]+$/, '') };
-      };
-      const r = await openPollDialog({ shared: true, okLabel: 'Enviar enquete', saveImage });
-      if (r && open) queueSend(open, buildPoll(r));
-    };
-    bar.append(emo, stk, attach, pbtn, fi, ui.status, el('span', 'sh-sp'), ui.send);
+    const bar = toolBar(ui.composer, false);
+    bar.append(ui.status, el('span', 'sh-sp'), ui.send);
     ui.linkPrev = el('div', 'sh-linkprev'); ui.linkPrev.hidden = true;
     comp.append(ui.linkPrev, spellBox(ui.composer), bar);
     compPreview();
@@ -650,7 +657,8 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     });
     ui.tcomp.addEventListener('paste', (e) => { const fs = clipFiles(e); if (fs.length) { e.preventDefault(); e.stopPropagation(); attachModal(fs, true); } });
     const tSend = el('button', 'sh-send', 'Responder'); tSend.onclick = () => sendThread();
-    const tBar = el('div', 'sh-compbar'); tBar.append(el('span', 'sh-sp'), tSend);
+    const tBar = toolBar(ui.tcomp, true); tBar.append(el('span', 'sh-sp'), tSend);
+    ui.side.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); attachModal([...e.dataTransfer.files], true); } });
     const tComp = el('div', 'sh-comp sh-tcomp'); tComp.append(ui.treply, spellBox(ui.tcomp), tBar);
     ui.side.append(sHead, ui.tlist, tComp);
     const main = el('div', 'sh-main'); main.append(ui.list, comp);
@@ -897,7 +905,7 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     if (!o.replyTo) return;
     bar.style.setProperty('--uc', o.replyTo.color);
     const x = el('button', 'sh-ic', '✕'); x.title = 'Cancelar a resposta (Esc)'; x.onclick = clearReply;
-    bar.append(el('span', 'sh-sp0', '↩ Respondendo a '), el('b', null, o.replyTo.name), ' — ' + o.replyTo.text, el('span', 'sh-sp'), x);
+    bar.append(el('span', 'sh-sp0', '↩ Respondendo a '), el('b', null, o.replyTo.name), el('span', 'sh-rtext', ' — ' + o.replyTo.text), x);
   }
   function quoteOf(seg, n) { // citação em cima da resposta; clicar leva até a mensagem original
     const t = n.segments.find((x) => x.id === seg.replyTo);
@@ -1200,6 +1208,17 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     document.body.append(d);
   }
 
+  // ícones de linha (mesmo traço do resto do app) para a barrinha de ações das mensagens
+  const ACT_ICONS = {
+    reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+    react: '<path d="M22 11v1a10 10 0 1 1-9-10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/><path d="M16 5h6"/><path d="M19 2v6"/>',
+    pin: '<line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    hide: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/>',
+    history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+    trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  };
+  const actIcon = (k) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ACT_ICONS[k]}</svg>`;
   function renderNote(first) {
     const o = open; const n = o.note;
     if (o.editing) { const ta = o.host.querySelector('.sh-edit textarea'); if (ta) o.editing.text = ta.value; }
@@ -1308,19 +1327,17 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
         if (forMe) h.append(el('span', 'sh-forme', '@ para você'));
         if (seg.pinned) { const pn = el('span', 'sh-pinned', cont ? '📌' : `📌 fixada por ${who(seg.pinned.by).name}`); pn.title = `Fixada por ${who(seg.pinned.by).name} · ${fmt(seg.pinned.ts)}`; h.append(pn); }
         if (h.childNodes.length) blk.append(h);
-        // ações: numa linha embaixo da mensagem (aparece ao passar o mouse), sem cobrir o texto
+        // ações: barrinha flutuante no canto de baixo à direita (aparece ao passar o mouse; não empurra nada)
         const acts = el('div', 'sh-acts');
-        if (cont) acts.append(el('span', 'sh-time', fmt(seg.ts)));
-        if (n.role !== 'read') { const rp = el('button', 'sh-ic sh-ic-txt', '↩ Responder'); rp.title = inThread ? 'Responder a esta mensagem' : 'Responder (abre a conversa ao lado)'; rp.onclick = () => setReply(seg); acts.append(rp); }
-        if (seg.canEdit) {
-          if (seg.type !== 'sticker') { const ed = el('button', 'sh-ic', '✎'); ed.title = seg.author === me().id ? 'Editar (a versão antiga fica guardada)' : 'Editar a mensagem de outra pessoa (a versão antiga fica guardada)'; ed.onclick = () => startEdit(seg); acts.append(ed); }
-          const dl = el('button', 'sh-ic', '🗑'); dl.title = 'Apagar (dá para restaurar)'; dl.onclick = () => delSeg(seg);
-          acts.append(dl);
-        }
-        const hb = el('button', 'sh-ic', '👁'); hb.title = 'Ocultar esta mensagem e as respostas a ela (fica só o nome; volta sozinha se alguém interagir)'; hb.onclick = () => toggleHide(seg); acts.append(hb);
-        if (n.role !== 'read') { const pb = el('button', 'sh-ic' + (seg.pinned ? ' on' : ''), '📌'); pb.title = seg.pinned ? 'Desafixar esta mensagem' : 'Fixar esta mensagem no alto da conversa'; pb.onclick = () => togglePin(seg); acts.append(pb); }
-        const hi = el('button', 'sh-ic', '🕘'); hi.title = `Histórico (${seg.versions.length} versão/ões)`; hi.onclick = () => history(seg);
-        acts.append(hi);
+        const ab = (icon, title, fn, cls) => { const b = el('button', 'sh-ab' + (cls ? ' ' + cls : '')); b.innerHTML = actIcon(icon); b.title = title; b.onclick = fn; acts.append(b); return b; };
+        if (cont) acts.append(el('span', 'sh-abtime', fmt(seg.ts)));
+        if (n.role !== 'read') { const rp = ab('reply', inThread ? 'Responder a esta mensagem' : 'Responder (abre a conversa ao lado)', () => setReply(seg), 'sh-ab-txt'); rp.append('Responder'); acts.append(el('span', 'sh-absep')); }
+        const reactSlot = el('span'); acts.append(reactSlot); // o "reagir" entra aqui (vem da linha de reações)
+        if (n.role !== 'read') ab('pin', seg.pinned ? 'Desafixar esta mensagem' : 'Fixar esta mensagem no alto da conversa', () => togglePin(seg), seg.pinned ? 'on' : '');
+        if (seg.canEdit && seg.type !== 'sticker') ab('edit', seg.author === me().id ? 'Editar (a versão antiga fica guardada)' : 'Editar a mensagem de outra pessoa (a versão antiga fica guardada)', () => startEdit(seg));
+        ab('hide', 'Ocultar esta mensagem e as respostas a ela (fica só o nome; volta sozinha se alguém interagir)', () => toggleHide(seg));
+        ab('history', `Histórico (${seg.versions.length} versão/ões)`, () => history(seg));
+        if (seg.canEdit) ab('trash', 'Apagar (dá para restaurar)', () => delSeg(seg), 'danger');
         if (seg.replyTo && seg.replyTo !== lastId) blk.append(quoteOf(seg, n));
         if (o.editing && o.editing.sid === seg.id) {
           const box = el('div', 'sh-edit');
@@ -1344,7 +1361,7 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
         } else blk.append(body(cur.text, seg));
         const rx = reactionsRow(seg, n);
         const addRx = rx.querySelector('.sh-react.add');
-        if (addRx) { addRx.className = 'sh-ic sh-pickbtn'; addRx.textContent = '☺＋'; acts.append(addRx); } // reagir também fica na linha de ações
+        if (addRx) { addRx.className = 'sh-ab sh-pickbtn'; addRx.innerHTML = actIcon('react'); reactSlot.replaceWith(addRx); } else reactSlot.remove(); // reagir também fica na barrinha
         if (rx.childNodes.length) blk.append(rx);
         if (!inThread) { const tlk = threadLink(seg); if (tlk) blk.append(tlk); }
         const checks = seg.versions.filter((v) => v.kind === 'check');
@@ -1355,7 +1372,7 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
           if (checks.length > 3) { const m = el('button', 'sh-link', `ver as ${checks.length} marcações`); m.onclick = () => history(seg); log.append(m); }
           blk.append(log);
         }
-        if (acts.childNodes.length) blk.append(acts);
+        if (acts.querySelector('button')) blk.append(acts);
         list.append(blk);
         prevSeg = seg; prevBlk = blk; lastId = seg.id;
       }
@@ -1958,12 +1975,14 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     const r = await call('POST', `/api/notes/${open.nid}/segments/${seg.id}/react`, { emoji });
     if (!(r.s >= 200 && r.s < 300)) env.toast((r.j && r.j.error) || 'Não consegui reagir');
   }
+  let stickerToThread = false; // a figurinha foi escolhida no painel da conversa (entra como resposta)
   async function sendSticker(sticker) {
     const o = open;
     if (!o || o.sending) return; // clique repetido não manda a figurinha duas vezes
     o.sending = true;
+    const replyTo = stickerToThread && o.thread ? (o.replyTo ? o.replyTo.id : threadTarget()) : undefined;
     try {
-      const r = await call('POST', `/api/notes/${o.nid}/segments`, { sticker });
+      const r = await call('POST', `/api/notes/${o.nid}/segments`, { sticker, replyTo });
       if (!(r.s >= 200 && r.s < 300)) { env.toast((r.j && r.j.error) || 'Não consegui enviar o sticker'); return; }
       clearReply();
       appendSent(o, r.j);
