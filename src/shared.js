@@ -788,13 +788,25 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
   const hideMap = () => { try { return JSON.parse(localStorage.getItem('tt.imgHide') || '{}'); } catch { return {}; } };
   const saveHide = (m) => { try { localStorage.setItem('tt.imgHide', JSON.stringify(m)); } catch { /* sem gravar */ } };
   const allHidden = () => !!(open && hideMap()['n:' + open.nid]);
-  function mediaWrap(node, fid, label) {
+  function mediaWrap(node, fid, label) { // escondida: fica uma miniatura borrada; clicar nela mostra de novo
     const wrap = el('div', 'sh-media');
     const tog = el('button', 'sh-mtog');
+    const frame = el('div', 'sh-mframe');
+    const veil = el('span', 'sh-mveil', '👁 Mostrar');
+    frame.append(node, veil);
+    const isVideo = node.tagName === 'VIDEO';
     const hidden = () => { const v = hideMap()[fid]; return v === undefined ? allHidden() : v === 1; };
-    const apply = () => { const h = hidden(); node.hidden = h; wrap.classList.toggle('hid', h); tog.textContent = `${h ? '▸' : '▾'} ${label}`; tog.title = h ? 'Mostrar' : 'Esconder'; };
-    tog.onclick = () => { const m = hideMap(); m[fid] = hidden() ? 0 : 1; saveHide(m); apply(); };
-    wrap.append(tog, node);
+    const apply = () => {
+      const h = hidden();
+      wrap.classList.toggle('hid', h);
+      if (isVideo) { node.controls = !h; if (h) node.pause(); }
+      tog.textContent = `${h ? '▸' : '▾'} ${label}`; tog.title = h ? 'Mostrar' : 'Esconder (fica uma miniatura borrada)';
+      frame.title = h ? 'Clique para mostrar' : '';
+    };
+    const flip = () => { const m = hideMap(); m[fid] = hidden() ? 0 : 1; saveHide(m); apply(); };
+    tog.onclick = flip;
+    frame.addEventListener('click', (e) => { if (hidden()) { e.preventDefault(); e.stopPropagation(); flip(); } }, true); // escondida: o clique mostra (não amplia)
+    wrap.append(tog, frame);
     apply();
     return wrap;
   }

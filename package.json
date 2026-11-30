@@ -1,6 +1,6 @@
 {
   "name": "tt-note",
-  "version": "1.54.0",
+  "version": "1.54.1",
   "description": "Editor pessoal: Sublime Text + Obsidian",
   "main": "main.js",
   "private": true,

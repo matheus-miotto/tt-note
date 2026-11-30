@@ -548,6 +548,13 @@ html, body { display: flex; flex-direction: column; }
 .sh-mtog { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--dim); font: inherit; font-size: 12px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-mtog:hover { color: var(--strong); background: var(--hover); }
 .sh-media.hid .sh-mtog { color: var(--fg); }
+.sh-mframe { position: relative; display: block; width: fit-content; max-width: 100%; }
+.sh-mveil { display: none; }
+/* escondida: miniatura pequena e borrada, com "Mostrar" por cima */
+.sh-media.hid .sh-mframe { overflow: hidden; border-radius: 8px; cursor: pointer; margin-top: 4px; }
+.sh-media.hid .sh-img, .sh-media.hid .sh-video { max-width: 180px; max-height: 110px; margin: 0; filter: blur(14px) brightness(.75); transform: scale(1.08); pointer-events: none; }
+.sh-media.hid .sh-mveil { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 600; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
+.sh-media.hid .sh-mframe:hover .sh-mveil { background: rgba(0, 0, 0, .18); }
 
 /* grupos de projetos e canvas compartilhado */
 .sh-group { font-weight: 600; }

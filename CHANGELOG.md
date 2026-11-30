@@ -3,6 +3,9 @@
 Formato da versão: `1.{melhorias}.{ajustes}` — melhoria = funcionalidade nova (zera os ajustes); ajuste = correção.
 Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 
+## 1.54.1 — 2026-11-30
+- **Melhoria:** nas notas compartilhadas, a imagem escondida vira uma miniatura borrada com Mostrar por cima; clicar nela mostra a imagem
+
 ## 1.54.0 — 2026-11-25
 - **Novo:** nas notas compartilhadas, as respostas abrem numa conversa ao lado (como no Slack); a mensagem original mostra quantas respostas tem, quem respondeu e a hora da última
 - **Melhoria:** os botões de cada mensagem (responder, reagir, fixar, editar, ocultar, histórico e apagar) viraram uma barrinha flutuante no canto de baixo, com ícones novos; não cobrem mais o texto nem empurram as outras mensagens
