@@ -88,6 +88,7 @@ export function customFromJson(obj) {
   const raw = [ 'custom', 'Personalizado', dark ? 1 : 0, ui.bg, ui.bg2, ui.bg3, ui.fg, ui.dim, ui.accent, ui.line, ui.link, ui.tag, ui.green, ui.red, ui.kw, ui.str, ui.num, ui.com, ui.fn, ui.ty ];
   const th = fromRaw(raw);
   for (const k of EXTRA_VARS) if (o[k]) th.vars[k] = o[k];
+  if (typeof obj.watermark === 'string' && obj.watermark.trim()) th.watermark = [...obj.watermark.trim()].slice(0, 3).join(''); // marca d'água grande no fundo (opcional)
   return th;
 }
 // O que o campo JSON mostra (só as chaves do tema, sem as derivadas)
@@ -95,6 +96,7 @@ export function customToJson(th) {
   const o = { dark: th.dark };
   for (const [k] of CUSTOM_UI) o[k] = th.vars[k];
   for (const [k] of CUSTOM_SYN) o[k] = th.syn?.[k] || '#888888';
+  if (th.watermark) o.watermark = th.watermark;
   return o;
 }
 let custom = null;
@@ -106,6 +108,7 @@ export function applyThemeVars(theme) {
   const r = document.documentElement.style;
   for (const [k, v] of Object.entries(theme.vars)) r.setProperty('--' + (k === 'onAccent' ? 'on-accent' : k), v);
   r.colorScheme = theme.dark ? 'dark' : 'light';
+  if (theme.watermark) r.setProperty('--wm', JSON.stringify(theme.watermark)); else r.removeProperty('--wm');
 }
 
 // Tema do CodeMirror (o padrão usa o oneDark original)

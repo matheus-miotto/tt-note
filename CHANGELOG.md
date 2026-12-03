@@ -3,6 +3,9 @@
 Formato da versão: `1.{melhorias}.{ajustes}` — melhoria = funcionalidade nova (zera os ajustes); ajuste = correção.
 Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 
+## 1.55.0 — 2026-12-03
+- **Novo:** o tema personalizado aceita o campo watermark no JSON: uma letra grande (até 3 caracteres) de marca d'água no fundo, bem clarinha
+
 ## 1.54.1 — 2026-11-30
 - **Melhoria:** nas notas compartilhadas, a imagem escondida vira uma miniatura borrada com Mostrar por cima; clicar nela mostra a imagem
 
