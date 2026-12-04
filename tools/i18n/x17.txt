@@ -4,3 +4,9 @@ Não consegui copiar o caminho§Could not copy the path§No se pudo copiar la ru
 Copiar arquivo§Copy file§Copiar archivo
 Arquivo copiado: cole no Explorer com Ctrl+V§File copied: paste it in Explorer with Ctrl+V§Archivo copiado: pégalo en el Explorador con Ctrl+V
 Não consegui copiar o arquivo§Could not copy the file§No se pudo copiar el archivo
+Logs: abrir / fechar todos os blocos (SQL e JSON)§Logs: open / close all blocks (SQL and JSON)§Logs: abrir / cerrar todos los bloques (SQL y JSON)
+Logs: abrir / fechar todos os blocos§Logs: open / close all blocks§Logs: abrir / cerrar todos los bloques
+Logs colados: blocos SQL e JSON entram fechados§Pasted logs: SQL and JSON blocks start closed§Logs pegados: los bloques SQL y JSON entran cerrados
+Blocos de log fechados§Log blocks closed§Bloques de log cerrados
+Blocos de log abertos§Log blocks open§Bloques de log abiertos
+Não há blocos de log neste arquivo§There are no log blocks in this file§No hay bloques de log en este archivo

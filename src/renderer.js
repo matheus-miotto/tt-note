@@ -3421,7 +3421,9 @@ function pasteLog(e, v) {
   e.preventDefault();
   const sel = v.state.selection.main;
   v.dispatch({ changes: { from: sel.from, to: sel.to, insert: r.text }, selection: { anchor: sel.from + r.text.length }, userEvent: 'input.paste', scrollIntoView: true });
-  toast(`Log formatado: ${r.blocks.sql} SQL e ${r.blocks.json} JSON em blocos (Ctrl+Z desfaz)`);
+  const closed = settings.logFoldClosed !== false;
+  if (closed) SX.foldLogBlocks(v, sel.from, sel.from + r.text.length); // entra com os blocos fechados (Preferências → Logs colados)
+  toast(`Log formatado: ${r.blocks.sql} SQL e ${r.blocks.json} JSON em blocos${closed ? ' fechados' : ''} (Ctrl+Z desfaz)`);
   return true;
 }
 // Formata um log que já está no documento (a seleção, ou o documento todo)
@@ -3434,6 +3436,7 @@ function formatLogCmd(v) {
   const r = formatLog(text, logOpts());
   if (r.text === text) return toast('Já está formatado');
   v.dispatch({ changes: { from, to, insert: r.text } });
+  if (settings.logFoldClosed !== false) SX.foldLogBlocks(v, from, from + r.text.length);
   toast(`Log formatado: ${r.blocks.sql} SQL e ${r.blocks.json} JSON`);
 }
 
@@ -3762,6 +3765,7 @@ const COMMANDS = {
   pinsPanel: ['Linhas fixadas: ver todas…', 'ctrl+alt+shift+p', () => pinsPanel()],
   overwrite: ['Alternar INSERIR / SOBRESCREVER (tecla Insert)', 'insert', () => toggleOverwrite()],
   formatLog: ['Formatar log (SQL e JSON em blocos) — seleção ou documento', 'ctrl+alt+l', ed(formatLogCmd)],
+  logFoldToggle: ['Logs: abrir / fechar todos os blocos (SQL e JSON)', '', ed((v) => { const r = SX.toggleLogBlocks(v); toast(r === 0 ? 'Não há blocos de log neste arquivo' : r > 0 ? 'Blocos de log fechados' : 'Blocos de log abertos'); })],
   pollInsert: ['Inserir enquete… (uma ou várias escolhas)', '', async () => {
     if (!active) return;
     const v = view; const tab = active;
@@ -4136,7 +4140,7 @@ function menuDefs() {
       e('formatAuto', 'Formatar (detecta o tipo)'),
       { label: 'Formatar como…', sub: [e('formatJson', 'JSON'), e('formatXml', 'XML'), e('formatSql', 'SQL'), e('formatJs', 'JavaScript'), e('formatCss', 'CSS'), e('formatHtml', 'HTML')] },
       { label: 'Compactar em uma linha', sub: [e('minifyJson', 'JSON'), e('linearXml', 'XML'), e('compactSql', 'SQL')] },
-      e('formatLog', 'Formatar log (SQL e JSON em blocos)', 'Ctrl+Alt+L'),
+      e('formatLog', 'Formatar log (SQL e JSON em blocos)', 'Ctrl+Alt+L'), e('logFoldToggle', 'Logs: abrir / fechar todos os blocos'),
       { head: 'Texto' },
       { label: 'Maiúsculas / minúsculas', sub: [e('upper', 'Maiúsculas'), e('lower', 'Minúsculas'), e('titleCase', 'Maiúscula Em Cada Palavra'), e('swapCase', 'Inverter')] },
       { label: 'Indentação', sub: [e('toSpaces', 'Converter para espaços'), e('toTabs', 'Converter para tabs')] },
@@ -4226,6 +4230,7 @@ function menuDefs() {
       { label: 'SQL: palavras-chave', sub: [opt('MAIÚSCULAS', 'sqlKeywordCase', 'upper'), opt('minúsculas', 'sqlKeywordCase', 'lower'), opt('Como estão', 'sqlKeywordCase', 'preserve')] },
       { label: 'Quebra estilo Git (colunas)', sub: [tog('Ligar sozinha em arquivos de commit', 'gitWrap', true), S, ...[['Automática (1ª régua)', 0], ...[60, 70, 72, 80, 100, 120].map((n) => [String(n), n])].map(([l, n]) => opt(l, 'autoWrapWidth', n))] },
       tog('Formatar JSON ao colar em .md', 'autoJsonOnPaste', true),
+      tog('Logs colados: blocos SQL e JSON entram fechados', 'logFoldClosed', true),
       tog('Traduzir texto selecionado (botão direito; envia o texto a um serviço online)', 'translateEnabled', true),
       { head: 'Arquivos' },
       { label: 'Tipo das novas guias', sub: [opt('Markdown (.md)', 'newTabType', 'md'), opt('Texto (.txt)', 'newTabType', 'txt')] },
@@ -4319,6 +4324,7 @@ const TB_ICONS = {
   wrap: ['M3 6h18', 'M3 12h15a3 3 0 1 1 0 6h-4', 'M16 16l-2 2 2 2', 'M3 18h7'],
   eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
   split: ['M3 4h18v16H3z', 'M12 4v16'], board: ['M3 3h7v9H3z', 'M14 3h7v5h-7z', 'M14 12h7v9h-7z', 'M3 16h7v5H3z'],
+  fold: ['M7 15l5 5 5-5', 'M7 9l5-5 5 5'],
   play: ['M6 4l14 8-14 8z'], stop: ['M6 6h12v12H6z'],
 };
 function svgIcon(name, size = 16) {
@@ -4421,7 +4427,7 @@ function layoutTopBar(force) {
     tb.append(back, fwd, S(),
       tbBtn('newf', 'newUntitled'), tbBtn('open', 'openFile'), tbBtn('save', 'save'), S(),
       tbBtn('cut', 'cut'), tbBtn('copy', 'copy'), tbBtn('paste', 'paste'), tbBtn('undo', 'undo'), tbBtn('redo', 'redo'), S(),
-      tbBtn('find', 'find'), tbBtn('json', 'formatJson'), tbBtn('wrap', 'toggleWrap'), tbBtn('eye', 'preview'), S(),
+      tbBtn('find', 'find'), tbBtn('json', 'formatJson'), tbBtn('fold', 'logFoldToggle'), tbBtn('wrap', 'toggleWrap'), tbBtn('eye', 'preview'), S(),
       tbBtn('split', 'openBeside'), tbBtn('board', 'newCanvas'), S(),
       tbBtn('play', 'bold', { label: 'Build: rodar este arquivo', cls: 'run', run: () => { if (!active || !view || isCanvas(active) || active.srv) return toast('Abra um arquivo de código para rodar o build'); runBuild(); } }),
       tbBtn('stop', 'buildStopCmd', { cls: 'stop' }));

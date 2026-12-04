@@ -2,7 +2,7 @@
 // da linha, inserir linha acima, permutar linhas (inverter, únicas, embaralhar), ordenar sem diferenciar, expandir a seleção até os
 // colchetes, dobrar por nível, converter indentação e usar a seleção na busca.
 import { EditorSelection } from '@codemirror/state';
-import { foldable, foldEffect, unfoldAll, indentUnit } from '@codemirror/language';
+import { foldable, foldEffect, unfoldEffect, foldedRanges, ensureSyntaxTree, unfoldAll, indentUnit } from '@codemirror/language';
 import { matchBrackets } from '@codemirror/language';
 import { SearchQuery, setSearchQuery } from '@codemirror/search';
 
@@ -130,4 +130,32 @@ export function useSelectionForFind(v) {
   if (!text || /\n/.test(text)) return '';
   v.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: text })) });
   return text;
+}
+
+
+// Blocos de log (````JSON / ````SQL que o "Formatar log" cria): fechar, abrir e alternar todos de uma vez
+const LOG_FENCE = /^````(JSON|SQL)\s*$/i;
+function logBlockRanges(v, from = 0, to = v.state.doc.length) {
+  const st = v.state; ensureSyntaxTree(st, to, 300);
+  const out = [];
+  for (let i = st.doc.lineAt(from).number; i <= st.doc.lineAt(to).number; i++) {
+    const l = st.doc.line(i);
+    if (!LOG_FENCE.test(l.text)) continue;
+    const r = foldable(st, l.from, l.to);
+    if (r) out.push(r);
+  }
+  return out;
+}
+const isFolded = (st, r) => { let f = false; foldedRanges(st).between(r.from, r.from, (a) => { if (a === r.from) f = true; }); return f; };
+export function foldLogBlocks(v, from, to) { // fecha os blocos de log (no trecho, ou no documento todo)
+  const rs = logBlockRanges(v, from, to).filter((r) => !isFolded(v.state, r));
+  if (rs.length) v.dispatch({ effects: rs.map((r) => foldEffect.of(r)) });
+  return rs.length;
+}
+export function toggleLogBlocks(v) { // alguma aberta: fecha todas; todas fechadas: abre todas
+  const rs = logBlockRanges(v);
+  if (!rs.length) return 0;
+  const open = rs.filter((r) => !isFolded(v.state, r));
+  v.dispatch({ effects: (open.length ? open : rs).map((r) => (open.length ? foldEffect : unfoldEffect).of(r)) });
+  return open.length ? 1 : -1; // 1 = fechou, -1 = abriu
 }

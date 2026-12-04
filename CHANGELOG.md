@@ -3,6 +3,11 @@
 Formato da versão: `1.{melhorias}.{ajustes}` — melhoria = funcionalidade nova (zera os ajustes); ajuste = correção.
 Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 
+## 1.56.0 — 2026-12-04
+- **Novo:** nas notas compartilhadas, as figurinhas podem ser escondidas (botão no topo e setinha em cada uma): ficam uma miniatura borrada
+- **Novo:** log de integração colado num .md entra com os blocos SQL e JSON fechados (opção em Preferências para colar abertos)
+- **Novo:** botão na barra (e em Editar) que abre ou fecha todos os blocos de log de uma vez
+
 ## 1.55.0 — 2026-12-03
 - **Novo:** o tema personalizado aceita o campo watermark no JSON: uma letra grande (até 3 caracteres) de marca d'água no fundo, bem clarinha
 

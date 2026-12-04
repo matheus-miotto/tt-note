@@ -79,6 +79,7 @@ const DEFAULTS = {
   formatIndent: 2,
   sqlKeywordCase: 'preserve', // preserve = mantém como está escrito; MAIÚSCULAS / minúsculas em Preferências
   autoLogOnPaste: true,
+  logFoldClosed: true, // log colado: os blocos SQL/JSON entram fechados
   debugMode: false,
   topBar: 'full', // 'full' = duas linhas (menus + atalhos) · 'compact' = uma linha (menu ☰, setas e busca)
   language: '', // idioma do aplicativo: pt-BR, en, es ou pt-PT (vazio = o do Windows)

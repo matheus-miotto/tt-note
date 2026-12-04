@@ -582,9 +582,11 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     ui.nudge.title = 'Faz a janela de uma pessoa tremer (como no MSN). Só funciona com quem permitiu.';
     ui.imgBtn = el('button', 'sh-btn', '🖼 Esconder imagens'); ui.imgBtn.onclick = toggleAllMedia;
     ui.imgBtn.title = 'Esconde (ou mostra) todas as imagens e vídeos desta nota. Cada imagem também tem a sua setinha.';
+    ui.stkBtn = el('button', 'sh-btn', '🏷 Esconder figurinhas'); ui.stkBtn.onclick = toggleAllStickers;
+    ui.stkBtn.title = 'Esconde (ou mostra) todas as figurinhas desta nota. Cada figurinha também tem a sua setinha.';
     ui.lat = el('button', 'sh-btn sh-lat', '⏱ …'); ui.lat.onclick = latTest;
     ui.pinBtn = el('button', 'sh-btn', '📌 Fixadas'); ui.pinBtn.title = 'Ver todas as mensagens fixadas'; ui.pinBtn.onclick = pinsModal;
-    head.append(ui.title, ui.meta, el('span', 'sh-sp'), ui.pinBtn, ui.lat, ui.imgBtn, ui.nudge, ui.onl, ui.gear, refresh);
+    head.append(ui.title, ui.meta, el('span', 'sh-sp'), ui.pinBtn, ui.lat, ui.imgBtn, ui.stkBtn, ui.nudge, ui.onl, ui.gear, refresh);
     ui.banner = el('div', 'sh-banner'); ui.banner.hidden = true;
     ui.pinBar = el('div', 'sh-pinbar'); ui.pinBar.hidden = true;
     ui.list = el('div', 'sh-list');
@@ -788,14 +790,15 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
   const hideMap = () => { try { return JSON.parse(localStorage.getItem('tt.imgHide') || '{}'); } catch { return {}; } };
   const saveHide = (m) => { try { localStorage.setItem('tt.imgHide', JSON.stringify(m)); } catch { /* sem gravar */ } };
   const allHidden = () => !!(open && hideMap()['n:' + open.nid]);
-  function mediaWrap(node, fid, label) { // escondida: fica uma miniatura borrada; clicar nela mostra de novo
+  const allStickersHidden = () => !!(open && hideMap()['ns:' + open.nid]); // figurinhas têm o próprio botão no topo
+  function mediaWrap(node, fid, label, kind) { // escondida: fica uma miniatura borrada; clicar nela mostra de novo
     const wrap = el('div', 'sh-media');
     const tog = el('button', 'sh-mtog');
     const frame = el('div', 'sh-mframe');
     const veil = el('span', 'sh-mveil', '👁 Mostrar');
     frame.append(node, veil);
     const isVideo = node.tagName === 'VIDEO';
-    const hidden = () => { const v = hideMap()[fid]; return v === undefined ? allHidden() : v === 1; };
+    const hidden = () => { const v = hideMap()[fid]; return v === undefined ? (kind === 'sticker' ? allStickersHidden() : allHidden()) : v === 1; };
     const apply = () => {
       const h = hidden();
       wrap.classList.toggle('hid', h);
@@ -809,6 +812,15 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     wrap.append(tog, frame);
     apply();
     return wrap;
+  }
+  function toggleAllStickers() {
+    if (!open || !open.note) return;
+    const m = hideMap();
+    const now = !m['ns:' + open.nid];
+    m['ns:' + open.nid] = now ? 1 : 0;
+    for (const sg of open.note.segments) if (sg.type === 'sticker' && sg.sticker) delete m['stk:' + (sg.sticker.file || sg.sticker.emoji)]; // vale para todas as figurinhas da nota
+    saveHide(m);
+    renderNote();
   }
   function toggleAllMedia() {
     if (!open || !open.note) return;
@@ -1243,6 +1255,7 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
     o.ui.meta.textContent = `${n.segments.filter((s) => !s.deleted).length} trecho(s)${n.role === 'read' ? ' · só leitura' : ''}${POLICY_SHORT[n.editPolicy] ? ' · ' + POLICY_SHORT[n.editPolicy] : ''}`;
     o.ui.gear.hidden = n.role !== 'admin';
     o.ui.imgBtn.textContent = allHidden() ? '🖼 Mostrar imagens' : '🖼 Esconder imagens';
+    o.ui.stkBtn.textContent = allStickersHidden() ? '🏷 Mostrar figurinhas' : '🏷 Esconder figurinhas';
     o.ui.composer.parentElement.hidden = n.role === 'read';
     o.ui.tcomp.closest('.sh-tcomp').hidden = n.role === 'read';
     const list = o.ui.list;
@@ -1367,8 +1380,10 @@ Os dados ficam guardados no servidor, mas o projeto some para todos.`, ['Apagar'
           setTimeout(() => ta.focus(), 0);
         } else if (seg.type === 'sticker') {
           const sb = el('div', 'sh-sticker');
-          if (seg.sticker && seg.sticker.file) { const im = el('img'); im.src = fileUrl(seg.sticker.file); im.alt = 'sticker'; im.onclick = () => lightbox(im.src); sb.append(im); }
-          else sb.append(el('span', 'sh-bigemoji', (seg.sticker && seg.sticker.emoji) || '❔'));
+          let node;
+          if (seg.sticker && seg.sticker.file) { const im = el('img'); im.src = fileUrl(seg.sticker.file); im.alt = 'sticker'; im.onclick = () => lightbox(im.src); node = im; }
+          else node = el('span', 'sh-bigemoji', (seg.sticker && seg.sticker.emoji) || '❔');
+          sb.append(mediaWrap(node, 'stk:' + ((seg.sticker && (seg.sticker.file || seg.sticker.emoji)) || seg.id), '🏷 figurinha', 'sticker')); // escondida: miniatura borrada, como nas imagens
           blk.append(sb);
         } else blk.append(body(cur.text, seg));
         const rx = reactionsRow(seg, n);

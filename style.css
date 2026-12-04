@@ -1008,3 +1008,8 @@ body.distraction #toolbar { display: none !important; }
 /* marca d'água do tema (campo "watermark" do JSON): letra enorme, bem clarinha, por cima do conteúdo sem atrapalhar o mouse */
 #work { position: relative; }
 #work::after { content: var(--wm, none); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 min(70vh, 38vw)/1 "Segoe UI", Arial, sans-serif; color: var(--accent); opacity: .07; pointer-events: none; z-index: 6; overflow: hidden; user-select: none; }
+
+/* figurinhas escondidas: mesma miniatura borrada das imagens */
+.sh-sticker .sh-media.hid img, .sh-sticker .sh-media.hid .sh-bigemoji { filter: blur(10px) brightness(.8); transform: scale(1.1); pointer-events: none; }
+.sh-sticker .sh-media.hid .sh-bigemoji { display: block; padding: 6px 14px; }
+.sh-sticker .sh-media.hid img { max-width: 110px; max-height: 80px; }
