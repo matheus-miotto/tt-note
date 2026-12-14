@@ -104,6 +104,17 @@ kbd { background: var(--bg3); border: 1px solid var(--line); border-radius: 3px;
 /* ── projetos na barra lateral ── */
 #resizer { width: 4px; flex: none; cursor: col-resize; background: transparent; margin-left: -2px; z-index: 5; }
 #resizer:hover { background: var(--accent); opacity: .6; }
+/* separar por títulos: itens embaixo do arquivo e barra "ver inteiro" */
+#openFiles .row .sec-tw, #tree .row .sec-tw { display: inline-block; width: 14px; flex: none; color: var(--dim); cursor: pointer; }
+#openFiles .row .sec-tw + .dot { margin-right: 2px; }
+#openFiles .row.sec, #tree .row.sec { font-size: .94em; color: var(--dim); }
+#openFiles .row.sec { justify-content: flex-start; }
+#openFiles .row.sec span, #tree .row.sec span { overflow: hidden; text-overflow: ellipsis; }
+#openFiles .row.sec.active, #tree .row.sec.active { color: var(--strong); }
+#openFiles .row.sec.loose, #tree .row.sec.loose { font-style: italic; }
+.cm-secbar { padding: 4px 0 8px; }
+.cm-secbar button { font: 12px system-ui, sans-serif; background: var(--bg3); color: var(--fg); border: 1px solid var(--border); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+.cm-secbar button:hover { background: var(--hover); color: var(--strong); }
 #tree .row.root { display: flex; align-items: center; gap: 6px; font-weight: 600; background: var(--bg3); border-top: 1px solid var(--line); margin-top: 2px; padding-left: 8px; }
 #tree .row.root.cur { box-shadow: inset 3px 0 0 var(--accent); }
 #tree .row.root .rn { flex: 1; overflow: hidden; text-overflow: ellipsis; }

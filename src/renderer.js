@@ -30,6 +30,7 @@ import { buildDocx, prepareImage } from './exporter.js';
 import { showMinimap } from '@replit/codemirror-minimap';
 
 import { livePreview, imgCaptionFacet, copyText } from './livepreview.js';
+import { sectionExt, sectionField, setSection, parseSections } from './sections.js';
 import { autoWrapExt, rulerExt, reflowText, wrapLine } from './autowrap.js';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { openSupport, supportAvailable } from './support.js';
@@ -600,6 +601,7 @@ function makeState(text, shared) {
     extensions: [
       shared ? [] : scrollPastEnd(), // como no Sublime: dá para rolar até a última linha ficar no topo (notas compartilhadas ficam de fora)
       pinsExt(),
+      sectionExt(),
       overwriteExt,
       basicSetup,
       SX.findAsYouType,
@@ -661,6 +663,7 @@ function onUpdate(u) {
     }
     if (compareOn) scheduleDiff(); // comparando: atualiza as diferenças
   }
+  if (tab && (u.docChanged || u.startState.field(sectionField, false) !== u.state.field(sectionField, false))) syncSplitLists(tab);
   if ((u.docChanged || u.selectionSet) && tab === active) updateStatus();
   if (u.selectionSet && tab === active) navNote();
 }
@@ -1545,6 +1548,68 @@ function moveTab(src, dst, before) {
   else { persist(); renderOpenFiles(); renderTabs(); }
 }
 
+/* ───────────── separar por títulos (só visualização) ───────────── */
+// caminho -> true (aberto) ou false (recolhido); nada é gravado na pasta do arquivo
+const splitMap = () => { try { return JSON.parse(localStorage.getItem('tt.split') || '{}'); } catch { return {}; } };
+function setSplit(path, value) {
+  const m = splitMap(); if (value == null) delete m[path]; else m[path] = value;
+  localStorage.setItem('tt.split', JSON.stringify(m));
+}
+const tabByPath = (p) => tabs.find((t) => t.path === p);
+const refreshLists = () => { renderOpenFiles(); renderTree(); };
+function showWhole(t) { // volta a mostrar a nota inteira
+  if (t && stateOf(t).field(sectionField, false)) applyTo(t, { effects: setSection.of(null) });
+}
+function showSection(t, sec) {
+  activate(t);
+  view.dispatch({ effects: setSection.of({ from: sec.from, to: sec.to }) });
+  view.dispatch({ selection: { anchor: sec.from }, scrollIntoView: true });
+  view.scrollDOM.scrollTop = 0;
+  view.focus();
+}
+async function splitByTitle(path) {
+  if (splitMap()[path] != null) { showWhole(tabByPath(path)); setSplit(path, null); return refreshLists(); }
+  if (!tabByPath(path)) await openFile(path);
+  const t = tabByPath(path); if (!t) return;
+  if (!parseSections(stateOf(t).doc).length) return toast('Este arquivo não tem títulos com um "#"');
+  setSplit(path, true); refreshLists();
+}
+const splitLabel = (path) => (splitMap()[path] != null ? 'Juntar (desfazer a separação por títulos)' : 'Separar por títulos (#)');
+// setinha na linha do arquivo pai
+function splitArrow(path) {
+  const open = splitMap()[path];
+  if (open == null) return null;
+  const a = el('span', 'sec-tw', open ? '▾' : '▸');
+  a.onclick = (e) => { e.stopPropagation(); setSplit(path, !open); refreshLists(); };
+  return a;
+}
+// um item por título, embaixo do arquivo pai (só com a aba aberta)
+function sectionRows(path, depth) {
+  const t = tabByPath(path);
+  if (!t || !splitMap()[path]) return [];
+  const state = stateOf(t); const cur = state.field(sectionField, false);
+  return parseSections(state.doc).map((s) => {
+    const row = el('div', 'row sec' + (t === active && cur && cur.from === s.from ? ' active' : '') + (s.loose ? ' loose' : ''));
+    row.style.paddingLeft = 22 + depth * 14 + 'px';
+    row.append(el('span', null, s.title));
+    row.title = s.title;
+    row.dataset.sec = '1';
+    row.onclick = () => { showSection(t, s); refreshLists(); };
+    return row;
+  });
+}
+// redesenha a lista só quando os títulos mudam (digitação normal não mexe nela)
+let splitSig = ''; let splitTimer = 0;
+function syncSplitLists(tab) {
+  if (splitMap()[tab.path] == null) return;
+  clearTimeout(splitTimer);
+  splitTimer = setTimeout(() => {
+    const st = stateOf(tab); const cur = st.field(sectionField, false);
+    const sig = tab.path + '|' + (cur ? cur.from : '') + '|' + parseSections(st.doc).map((s) => s.title).join('\n');
+    if (sig !== splitSig) { splitSig = sig; refreshLists(); }
+  }, 300);
+}
+
 function renderOpenFiles() {
   const box = $('openFiles');
   box.textContent = '';
@@ -1553,6 +1618,7 @@ function renderOpenFiles() {
     const row = el('div', 'row' + (t === active ? ' active' : ''));
     row.style.paddingLeft = 8 + depth * 14 + 'px';
     const name = el('span', null, tabName(t));
+    const arrow = splitArrow(t.path); if (arrow) name.prepend(arrow);
     if (t.dirty) name.prepend(el('span', 'dot', '●'));
     const pr = rootOf(t.path);
     // fora de qualquer projeto: mostra a pasta onde o arquivo está (ex.: "Desktop")
@@ -1578,6 +1644,7 @@ function renderOpenFiles() {
       }
       selectedTabs.clear();
       lastClickedTab = t;
+      showWhole(t);
       activate(t);
     };
     row.onmousedown = (e) => { if (e.button === 1) e.preventDefault(); }; // evita o "rolar" do botão do meio
@@ -1628,12 +1695,12 @@ function renderOpenFiles() {
     box.append(head);
     if (g.collapsed) return;
     for (const c of g.children) renderGroup(c, depth + 1);
-    for (const t of tabs.filter((x) => x.groupId === g.id && !x.srv)) box.append(tabRow(t, depth + 1));
+    for (const t of tabs.filter((x) => x.groupId === g.id && !x.srv)) box.append(tabRow(t, depth + 1), ...sectionRows(t.path, depth + 1));
   };
   for (const g of groups) renderGroup(g, 0);
   const loose = tabs.filter((t) => !t.srv && (!t.groupId || !findGroup(t.groupId)));
   if (groups.length && loose.length) box.append(el('div', 'empty-s', 'Sem grupo'));
-  for (const t of loose) box.append(tabRow(t, 0));
+  for (const t of loose) box.append(tabRow(t, 0), ...sectionRows(t.path, 0));
   const shown = tabs.filter((t) => !t.srv);
   if (!shown.length && !groups.length) box.append(el('div', 'empty-s', 'Nenhum arquivo aberto'));
   $('openCount').textContent = shown.length ? `(${shown.length})` : '';
@@ -1860,11 +1927,12 @@ function renderTree() {
     else { row.draggable = true; row.ondragstart = (e) => { e.dataTransfer.setData('text/tt-file', n.path); e.dataTransfer.effectAllowed = 'copy'; }; } // vira cartão no canvas
     row.onclick = () => {
       root = r.path;
-      if (!n.dir) return openFile(n.path);
+      if (!n.dir) { showWhole(tabByPath(n.path)); return openFile(n.path); }
       if (expanded.has(n.path)) expanded.delete(n.path); else expanded.add(n.path);
       renderTree();
     };
     wrap.append(row);
+    if (!n.dir) { const arrow = splitArrow(n.path); if (arrow) { row.textContent = ' ' + n.name; row.prepend(arrow); wrap.append(...sectionRows(n.path, depth)); } }
     if (n.dir && expanded.has(n.path)) for (const c of n.children) wrap.append(node(c, depth + 1, r));
     return wrap;
   };
@@ -2971,6 +3039,7 @@ function showCtx(x, y, target) {
     ['Novo arquivo…', () => newFileIn(dir)],
     ['Nova pasta…', () => newFolderIn(dir)],
   ];
+  if (!target.dir && isMd(target.path)) items.unshift([splitLabel(target.path), () => splitByTitle(target.path)], null);
   if (!target.isRoot) {
     items.push(null,
       ['Renomear…', () => renamePath(target.path, target.dir)],
@@ -4590,6 +4659,7 @@ $('openFiles').addEventListener('drop', (e) => {
 $('openFiles').addEventListener('contextmenu', (e) => {
   e.preventDefault();
   const row = e.target.closest('.row');
+  if (row && row.dataset.sec) return;
   const items = [];
   if (row && row.dataset.gid) {
     const id = row.dataset.gid;
@@ -4611,6 +4681,7 @@ $('openFiles').addEventListener('contextmenu', (e) => {
       if (t !== active) items.push(['Abrir ao lado', () => openBeside(t)], ['Comparar com a aba atual', () => showSideBySide([active, t], true)], null);
       items.push(['Mover para grupo…', () => groupTabPalette(t)], ['Novo grupo com esta aba…', () => newGroup(null, t)]);
       if (t.groupId) items.push(['Tirar do grupo', () => assignTab(t, null)]);
+      if (isMd(t.path) && !t.srv && !t.untitled) items.push(null, [splitLabel(t.path), () => splitByTitle(t.path)]);
       if (!t.srv && !isUntitledPath(t.path)) items.push(null,
         ['Copiar caminho do arquivo', () => copyText(t.path).then(() => toast('Caminho copiado: ' + t.path), () => toast('Não consegui copiar o caminho'))],
         ['Copiar arquivo', async () => toast(await api.copyFile(t.path) ? 'Arquivo copiado: cole no Explorer com Ctrl+V' : 'Não consegui copiar o arquivo')],
@@ -4655,6 +4726,7 @@ api.onClosing(async () => {
 $('tree').addEventListener('contextmenu', (e) => {
   e.preventDefault();
   const row = e.target.closest('.row');
+  if (row && row.dataset.sec) return;
   if (!row && !root) return;
   const target = row
     ? { path: row.dataset.path, dir: !!row.dataset.dir, isRoot: !!row.dataset.root }

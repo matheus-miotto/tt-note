@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.60.0",
+    "date": "2026-12-14",
+    "items": [
+      {
+        "tipo": "novo",
+        "texto": "Separar por títulos (#): pelo botão direito num .md, cada título vira um item embaixo do arquivo e o editor mostra só aquele trecho; o texto solto fica em Sem vínculo. É só visualização, nada é criado no Windows"
+      }
+    ]
+  },
+  {
     "version": "1.59.0",
     "date": "2026-12-14",
     "items": [

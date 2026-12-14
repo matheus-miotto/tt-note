@@ -18,3 +18,8 @@ Copiar o resultado sem alterar a nota§Copy the result without changing the note
 Nada para copiar§Nothing to copy§Nada para copiar
 ex.: ||§e.g. ||§ej.: ||
 Buscar em todos os projetos…§Search all projects…§Buscar en todos los proyectos…
+Separar por títulos (#)§Split by headings (#)§Separar por títulos (#)
+Juntar (desfazer a separação por títulos)§Join (undo the split by headings)§Unir (deshacer la separación por títulos)
+Ver o arquivo inteiro§Show the whole file§Ver el archivo completo
+Sem vínculo§Unlinked§Sin vínculo
+Este arquivo não tem títulos com um "#"§This file has no headings with a single "#"§Este archivo no tiene títulos con un solo "#"
