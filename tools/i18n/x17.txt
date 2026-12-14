@@ -17,3 +17,4 @@ Espaço depois do separador§Space after the separator§Espacio después del sep
 Copiar o resultado sem alterar a nota§Copy the result without changing the note§Copiar el resultado sin modificar la nota
 Nada para copiar§Nothing to copy§Nada para copiar
 ex.: ||§e.g. ||§ej.: ||
+Buscar em todos os projetos…§Search all projects…§Buscar en todos los proyectos…

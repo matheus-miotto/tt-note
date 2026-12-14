@@ -3,6 +3,10 @@
 Formato da versão: `1.{melhorias}.{ajustes}` — melhoria = funcionalidade nova (zera os ajustes); ajuste = correção.
 Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 
+## 1.59.0 — 2026-12-14
+- **Melhoria:** a busca no arquivo (Ctrl+F) vai até a palavra enquanto você digita, sem precisar de Enter
+- **Melhoria:** a busca em arquivos (Ctrl+Shift+F) mostra os resultados enquanto você digita
+
 ## 1.58.0 — 2026-12-14
 - **Novo:** escolha do separador no Filtro SQL, tipo Só a lista (vírgula, barra, ponto e vírgula, barra vertical, hífen ou outro, com ou sem espaço)
 - **Novo:** botão Copiar no Filtro SQL, que copia o resultado sem alterar a nota

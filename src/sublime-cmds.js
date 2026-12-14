@@ -4,7 +4,8 @@
 import { EditorSelection } from '@codemirror/state';
 import { foldable, foldEffect, unfoldEffect, foldedRanges, ensureSyntaxTree, unfoldAll, indentUnit } from '@codemirror/language';
 import { matchBrackets } from '@codemirror/language';
-import { SearchQuery, setSearchQuery } from '@codemirror/search';
+import { SearchQuery, setSearchQuery, getSearchQuery } from '@codemirror/search';
+import { EditorView } from '@codemirror/view';
 
 // Aplica uma função ao texto de cada seleção (sem seleção: à palavra sob o cursor)
 function mapSelections(v, fn) {
@@ -159,3 +160,17 @@ export function toggleLogBlocks(v) { // alguma aberta: fecha todas; todas fechad
   v.dispatch({ effects: (open.length ? open : rs).map((r) => (open.length ? foldEffect : unfoldEffect).of(r)) });
   return open.length ? 1 : -1; // 1 = fechou, -1 = abriu
 }
+
+// Ctrl+F: vai até a primeira ocorrência enquanto se digita, sem precisar de Enter
+export const findAsYouType = EditorView.updateListener.of((u) => {
+  if (!u.transactions.some((t) => t.effects.some((e) => e.is(setSearchQuery)))) return;
+  const q = getSearchQuery(u.state); const old = getSearchQuery(u.startState);
+  if (q.search === old.search && q.caseSensitive === old.caseSensitive && q.regexp === old.regexp && q.wholeWord === old.wholeWord) return;
+  // só quando a digitação é no painel de busca (Ctrl+I e afins cuidam da própria seleção)
+  if (!q.valid || !document.activeElement?.closest('.cm-search') || !u.view.dom.contains(document.activeElement)) return;
+  const from = u.state.selection.main.from;
+  let m = q.getCursor(u.state, from).next();
+  if (m.done) m = q.getCursor(u.state).next(); // dá a volta para o começo
+  if (m.done) return;
+  u.view.dispatch({ selection: { anchor: m.value.from, head: m.value.to }, effects: EditorView.scrollIntoView(m.value.from, { y: 'center' }), userEvent: 'select.search' });
+});

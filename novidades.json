@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.59.0",
+    "date": "2026-12-14",
+    "items": [
+      {
+        "tipo": "melhoria",
+        "texto": "a busca no arquivo (Ctrl+F) vai até a palavra enquanto você digita, sem precisar de Enter"
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "a busca em arquivos (Ctrl+Shift+F) mostra os resultados enquanto você digita"
+      }
+    ]
+  },
+  {
     "version": "1.58.0",
     "date": "2026-12-14",
     "items": [

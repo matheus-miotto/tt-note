@@ -602,6 +602,7 @@ function makeState(text, shared) {
       pinsExt(),
       overwriteExt,
       basicSetup,
+      SX.findAsYouType,
       themeComp.of(cmTheme(themeById(settings.theme))),
       capComp.of(imgCaptionFacet.of(true)),
       roComp.of([]),
@@ -2825,12 +2826,13 @@ function palPick() {
   const p = pal;
   const raw = $('pIn').value;
   const cur = p.list[p.sel];
+  if (!cur && p.keepOpen) return p.keepOpen(); // busca ao vivo: Enter sem resultado não fecha
   closePalette();
   if (cur) p.onSelect?.(cur.it, raw);
   else p.onFree?.(raw);
 }
 
-$('pIn').addEventListener('input', () => pal && palRefresh());
+$('pIn').addEventListener('input', () => { if (!pal) return; palRefresh(); pal.onInput?.($('pIn').value); });
 $('pIn').addEventListener('keydown', (e) => {
   if (!pal) return;
   if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
@@ -2873,22 +2875,32 @@ function gotoLinePrompt() {
 
 function findInFiles(initial = '') {
   if (!roots.length) return toast('Abra uma pasta primeiro');
+  // busca enquanto digita: espera uma pausa curta e nunca roda duas varreduras ao mesmo tempo
+  let res = []; let timer = 0; let running = false; let mine = null;
+  const open = () => pal && pal.id === mine;
+  const run = async () => {
+    if (running || !open()) return; // ao terminar, a varredura em andamento confere o texto de novo
+    const q = $('pIn').value;
+    running = true;
+    let found = [];
+    try { if (q.trim().length >= 2) found = (await Promise.all(roots.map((r) => api.search(r.path, q, false)))).flat(); } finally { running = false; }
+    if (!open()) return;
+    if ($('pIn').value !== q) return run();
+    res = found; palRefresh();
+    if (!res.length && q.trim().length >= 2) toast('0 resultado(s)');
+  };
+  mine = Symbol('busca');
   showPalette({
-    placeholder: roots.length > 1 ? 'Buscar em todos os projetos (Enter para buscar)…' : 'Buscar em arquivos (Enter para buscar)…',
+    id: mine,
+    placeholder: roots.length > 1 ? 'Buscar em todos os projetos…' : 'Buscar em arquivos…',
     initial,
-    onFree: async (q) => {
-      if (!q) return;
-      toast('Buscando…');
-      const res = (await Promise.all(roots.map((r) => api.search(r.path, q, false)))).flat();
-      toast(`${res.length} resultado(s)`);
-      showPalette({
-        placeholder: `Resultados para "${q}"`,
-        noFilter: true,
-        items: () => res.map((r) => ({ label: r.text || '(linha vazia)', detail: `${relLabel(r.path)}:${r.line}`, path: r.path, line: r.line })),
-        onSelect: (it) => openFile(it.path, it.line),
-      });
-    },
+    noFilter: true,
+    items: () => res.map((r) => ({ label: r.text || '(linha vazia)', detail: `${relLabel(r.path)}:${r.line}`, path: r.path, line: r.line })),
+    onInput: () => { clearTimeout(timer); timer = setTimeout(run, 250); },
+    keepOpen: () => { clearTimeout(timer); run(); },
+    onSelect: (it) => openFile(it.path, it.line),
   });
+  if (initial) run();
 }
 
 /* ───────────── projeto / arquivos / pastas ───────────── */
