@@ -900,7 +900,8 @@ body.ow-mode .cm-cursor, body.ow-mode .cm-cursor-primary { border-left: .6em sol
 #stIns { cursor: pointer; }
 /* botão copiar nos blocos de código */
 .cm-fence { position: relative; }
-.cm-copybtn { position: absolute; right: 8px; top: 3px; font-size: 11px; padding: 1px 8px; background: var(--bg3); color: var(--dim); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; opacity: .75; font-family: system-ui, sans-serif; line-height: 1.6; }
+.cm-codebtns { position: absolute; right: calc(8px + var(--codebtns-off, 0px)); top: 3px; display: flex; gap: 6px; }
+.cm-copybtn { font-size: 11px; padding: 1px 8px; background: var(--bg3); color: var(--dim); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; opacity: .75; font-family: system-ui, sans-serif; line-height: 1.6; }
 .cm-fence:hover .cm-copybtn, .cm-copybtn:hover { opacity: 1; color: var(--strong); background: var(--hover); }
 .sh-md pre, #preview pre { position: relative; }
 .sh-copy, .pv-copy { position: absolute; top: 5px; right: 7px; font-size: 11px; padding: 1px 8px; background: var(--bg3); color: var(--dim); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; opacity: .6; font-family: system-ui, sans-serif; }

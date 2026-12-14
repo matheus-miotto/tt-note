@@ -38,17 +38,44 @@ function fenceContent(state, pos) {
   for (let l = a + 1; l <= doc.lines; l++) { const t = doc.line(l).text; if (new RegExp('^\\s*\\' + ch + '{' + n + ',}\\s*$').test(t)) break; lines.push(t); }
   return lines.join('\n');
 }
+// linhas do bloco (da cerca que abre até a que fecha; sem fechamento, vai até o fim), junto com a quebra de linha
+function fenceRange(state, pos) {
+  const doc = state.doc; const first = doc.lineAt(pos);
+  const m = /^\s*(`{3,}|~{3,})/.exec(first.text);
+  if (!m) return null;
+  const close = new RegExp('^\\s*\\' + m[1][0] + '{' + m[1].length + ',}\\s*$');
+  let last = first;
+  for (let l = first.number + 1; l <= doc.lines; l++) { last = doc.line(l); if (close.test(last.text)) break; }
+  if (last.to < doc.length) return { from: first.from, to: last.to + 1 };
+  return { from: Math.max(0, first.from - 1), to: last.to };
+}
+// Botões no canto do bloco de código: Recortar (copia o código e tira o bloco da nota) e Copiar
 class CopyWidget extends WidgetType {
   eq() { return true; }
   toDOM(view) {
-    const b = document.createElement('button'); b.className = 'cm-copybtn'; b.textContent = 'Copiar'; b.title = 'Copiar o código deste bloco';
-    b.onmousedown = (e) => {
-      e.preventDefault(); e.stopPropagation();
-      const t = fenceContent(view.state, view.posAtDOM(b));
+    const box = document.createElement('span'); box.className = 'cm-codebtns';
+    const button = (label, title, run) => {
+      const b = document.createElement('button'); b.className = 'cm-copybtn'; b.textContent = label; b.title = title;
+      b.onmousedown = (e) => { e.preventDefault(); e.stopPropagation(); if (e.button === 0) run(b); };
+      box.append(b);
+    };
+    if (!view.state.readOnly) button('Recortar', 'Recortar o código: vai para a área de transferência e o bloco sai da nota (Ctrl+Z desfaz)', () => {
+      const pos = view.posAtDOM(box); const t = fenceContent(view.state, pos);
+      if (t == null) return;
+      const doc = view.state.doc;
+      copyText(t).then(() => {
+        if (view.state.doc !== doc) return; // a nota mudou enquanto copiava: não apaga nada
+        const r = fenceRange(view.state, pos);
+        view.dispatch({ changes: r, selection: { anchor: r.from }, userEvent: 'delete.cut' });
+        view.focus();
+      });
+    });
+    button('Copiar', 'Copiar o código deste bloco', (b) => {
+      const t = fenceContent(view.state, view.posAtDOM(box));
       if (t == null) return;
       copyText(t).then(() => { b.textContent = '✓ Copiado'; setTimeout(() => { b.textContent = 'Copiar'; }, 1300); });
-    };
-    return b;
+    });
+    return box;
   }
   ignoreEvent() { return true; }
 }
@@ -372,7 +399,30 @@ const tableField = StateField.define({
   provide: (f) => EditorView.decorations.from(f),
 });
 
+// Sem quebra de linha o bloco é tão largo quanto a maior linha da nota; --codebtns-off traz os botões
+// de volta para a borda visível (antes do minimapa) conforme a rolagem lateral
+const codeButtonsInView = ViewPlugin.fromClass(class {
+  constructor(view) {
+    this.view = view; this.off = 0;
+    this.req = { key: this, read: () => this.measure(), write: (off) => this.apply(off) };
+    this.onScroll = () => view.requestMeasure(this.req);
+    view.scrollDOM.addEventListener('scroll', this.onScroll, { passive: true });
+    view.requestMeasure(this.req);
+  }
+  update() { this.view.requestMeasure(this.req); } // o minimapa e a largura mudam sem evento de rolagem
+  measure() {
+    const sc = this.view.scrollDOM; const map = sc.querySelector('.cm-minimap-gutter');
+    const edge = map ? map.getBoundingClientRect().left : sc.getBoundingClientRect().left + sc.clientWidth;
+    return Math.max(0, Math.round(this.view.contentDOM.getBoundingClientRect().right - edge));
+  }
+  apply(off) {
+    if (off === this.off) return;
+    this.off = off; this.view.scrollDOM.style.setProperty('--codebtns-off', off + 'px');
+  }
+  destroy() { this.view.scrollDOM.removeEventListener('scroll', this.onScroll); this.view.scrollDOM.style.removeProperty('--codebtns-off'); }
+});
+
 export function livePreview(opts) {
   cfg = { ...cfg, ...opts };
-  return [inlinePlugin, tableField];
+  return [inlinePlugin, tableField, codeButtonsInView];
 }

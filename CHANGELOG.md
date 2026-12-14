@@ -3,6 +3,10 @@
 Formato da versão: `1.{melhorias}.{ajustes}` — melhoria = funcionalidade nova (zera os ajustes); ajuste = correção.
 Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 
+## 1.57.0 — 2026-12-14
+- **Novo:** botão Recortar nos blocos de código (leva o código para a área de transferência e tira o bloco da nota; Ctrl+Z desfaz)
+- **Melhoria:** Recortar e Copiar ficam visíveis durante a rolagem lateral, com a quebra de linha desligada
+
 ## 1.56.0 — 2026-12-04
 - **Novo:** nas notas compartilhadas, as figurinhas podem ser escondidas (botão no topo e setinha em cada uma): ficam uma miniatura borrada
 - **Novo:** log de integração colado num .md entra com os blocos SQL e JSON fechados (opção em Preferências para colar abertos)

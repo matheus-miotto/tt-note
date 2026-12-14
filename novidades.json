@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.57.0",
+    "date": "2026-12-14",
+    "items": [
+      {
+        "tipo": "novo",
+        "texto": "botão Recortar nos blocos de código (leva o código para a área de transferência e tira o bloco da nota; Ctrl+Z desfaz)"
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "Recortar e Copiar ficam visíveis durante a rolagem lateral, com a quebra de linha desligada"
+      }
+    ]
+  },
+  {
     "version": "1.56.0",
     "date": "2026-12-04",
     "items": [

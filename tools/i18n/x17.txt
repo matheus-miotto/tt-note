@@ -10,3 +10,4 @@ Logs colados: blocos SQL e JSON entram fechados§Pasted logs: SQL and JSON block
 Blocos de log fechados§Log blocks closed§Bloques de log cerrados
 Blocos de log abertos§Log blocks open§Bloques de log abiertos
 Não há blocos de log neste arquivo§There are no log blocks in this file§No hay bloques de log en este archivo
+Recortar o código: vai para a área de transferência e o bloco sai da nota (Ctrl+Z desfaz)§Cut the code: it goes to the clipboard and the block is removed from the note (Ctrl+Z undoes)§Cortar el código: va al portapapeles y el bloque sale de la nota (Ctrl+Z deshace)
