@@ -11,3 +11,9 @@ Blocos de log fechados§Log blocks closed§Bloques de log cerrados
 Blocos de log abertos§Log blocks open§Bloques de log abiertos
 Não há blocos de log neste arquivo§There are no log blocks in this file§No hay bloques de log en este archivo
 Recortar o código: vai para a área de transferência e o bloco sai da nota (Ctrl+Z desfaz)§Cut the code: it goes to the clipboard and the block is removed from the note (Ctrl+Z undoes)§Cortar el código: va al portapapeles y el bloque sale de la nota (Ctrl+Z deshace)
+Separador§Separator§Separador
+Outro§Other§Otro
+Espaço depois do separador§Space after the separator§Espacio después del separador
+Copiar o resultado sem alterar a nota§Copy the result without changing the note§Copiar el resultado sin modificar la nota
+Nada para copiar§Nothing to copy§Nada para copiar
+ex.: ||§e.g. ||§ej.: ||

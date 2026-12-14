@@ -20,7 +20,7 @@ import { openPollDialog } from './polldialog.js';
 import { buildPoll, toMarkdown as pollToMarkdown } from '../server/poll.js';
 import { spellPlugin, spellInit, spellAddWord, spellSuggest, spellIsBad, spellWordAt, spellRefreshAll } from './spell.js';
 import { formatLog, hasLog } from './logfmt.js';
-import { FILTER_TYPES, FILTER_DEFAULTS, buildFilter } from './sqlfilter.js';
+import { FILTER_TYPES, FILTER_DEFAULTS, buildFilter, LIST_SEPARATORS } from './sqlfilter.js';
 import { THEMES, themeById, applyThemeVars, cmTheme, setCustomTheme, customFromJson, customToJson, CUSTOM_UI, CUSTOM_SYN } from './themes.js';
 import { createCanvas } from './canvas.js';
 import { createShared } from './shared.js';
@@ -300,25 +300,42 @@ function openSqlFilter(startType) {
   const wild = el('select'); wild.innerHTML = '<option value="both">%valor%  (contém)</option><option value="start">valor%  (começa com)</option><option value="end">%valor  (termina com)</option><option value="none">valor  (exato)</option>'; wild.value = o.wild; const rWild = row('Curinga do LIKE', wild);
   const quotes = el('select'); quotes.innerHTML = '<option value="auto">Automático (números sem aspas)</option><option value="always">Sempre com aspas</option><option value="never">Nunca</option>'; quotes.value = o.quotes; const rQ = row('Aspas', quotes);
   const layout = el('select'); layout.innerHTML = '<option value="line">Tudo em uma linha</option><option value="lines">Um valor por linha</option>'; layout.value = o.layout; row('Formato', layout);
+  // separador (só na lista): botões prontos, "Outro" para digitar, e o espaço depois
+  let sepChoice = LIST_SEPARATORS.includes(o.sep) ? o.sep : null;
+  const chips = el('span', 'sf-chips'); const sepOther = el('input'); sepOther.type = 'text'; sepOther.spellcheck = false; sepOther.placeholder = 'ex.: ||'; sepOther.maxLength = 10; sepOther.className = 'sf-other';
+  const spc = el('input'); spc.type = 'checkbox'; spc.checked = !!o.sepSpace;
+  const chip = (label, value) => { const b = el('button', 'sf-chip'); b.type = 'button'; b.textContent = label; b.onclick = (e) => { e.preventDefault(); sepChoice = value; spc.checked = value === ','; paintSep(); refresh(); if (value === null) sepOther.focus(); }; b.sfValue = value; chips.append(b); };
+  const paintSep = () => { for (const b of chips.querySelectorAll('.sf-chip')) b.classList.toggle('on', b.sfValue === sepChoice); sepOther.hidden = sepChoice !== null; };
+  LIST_SEPARATORS.forEach((s) => chip(s, s)); chip('Outro', null); chips.append(sepOther);
+  if (sepChoice === null) sepOther.value = o.sep;
+  const rSep = el('div', 'sf-row'); rSep.append(el('span', 'sf-lab', 'Separador'), chips); box.append(rSep); // div: um label clicaria no primeiro botão
+  const rSpc = row('Espaço depois do separador', spc);
+  paintSep();
   const dd = el('input'); dd.type = 'checkbox'; dd.checked = !!o.dedupe; row('Remover repetidos', dd);
   const batch = el('input'); batch.type = 'number'; batch.min = 0; batch.step = 100; batch.value = o.batch || 0; batch.title = '0 = não dividir. Oracle aceita no máximo 1000 itens por IN.'; const rBatch = row('Dividir em lotes de (0 = não)', batch);
   const out = el('textarea'); out.readOnly = true; out.spellcheck = false; out.id = 'sqlOut';
   const warn = el('div', 'sf-warn'); box.append(el('div', 'sf-hint', 'Resultado'), out, warn);
-  const btns = el('div', 'sf-btns'); const bOk = el('button', 'primary', 'Aplicar'); const bCancel = el('button', '', 'Cancelar'); btns.append(el('span', 'sp'), bCancel, bOk); box.append(btns);
-  const cur = () => ({ ...o, quotes: quotes.value, wild: wild.value, layout: layout.value, dedupe: dd.checked, batch: Math.max(0, Number(batch.value) || 0), type: sel.value, cols: { ...o.cols, [sel.value]: col.value.trim() } });
+  const btns = el('div', 'sf-btns'); const bOk = el('button', 'primary', 'Aplicar'); const bCancel = el('button', '', 'Cancelar'); const bCopy = el('button', '', 'Copiar'); bCopy.title = 'Copiar o resultado sem alterar a nota'; btns.append(el('span', 'sp'), bCancel, bCopy, bOk); box.append(btns);
+  const cur = () => ({ ...o, quotes: quotes.value, wild: wild.value, layout: layout.value, dedupe: dd.checked, batch: Math.max(0, Number(batch.value) || 0), sep: sepChoice ?? (sepOther.value || ','), sepSpace: spc.checked, type: sel.value, cols: { ...o.cols, [sel.value]: col.value.trim() } });
   const refresh = () => {
     const t = sel.value;
-    rWild.hidden = !/like/.test(t); rBatch.hidden = !/in/.test(t) || t === 'between';
+    rSep.hidden = rSpc.hidden = t !== 'list'; rWild.hidden = !/like/.test(t); rBatch.hidden = !/in/.test(t) || t === 'between';
     const res = buildFilter(t, src, cur()); out.value = res.text; warn.textContent = res.warn.join(' · ');
   };
   sel.onchange = () => { col.value = (o.cols[sel.value] || ''); refresh(); };
-  for (const x of [col, wild, quotes, layout, dd, batch]) { x.oninput = refresh; x.onchange = refresh; }
+  for (const x of [col, wild, quotes, layout, dd, batch, sepOther, spc]) { x.oninput = refresh; x.onchange = refresh; }
   col.value = o.cols[type] || ''; refresh();
   const close = () => { dlg.remove(); document.removeEventListener('keydown', onKey, true); view.focus(); };
   const ok = async () => {
     const c = cur();
     if (!sqlFilterApply(v, c.type, c)) return;
-    close(); await saveSettingsObj({ sqlFilter: { type: c.type, quotes: c.quotes, wild: c.wild, layout: c.layout, dedupe: c.dedupe, batch: c.batch, cols: c.cols } });
+    close(); await saveOpts(c);
+  };
+  const saveOpts = (c) => saveSettingsObj({ sqlFilter: { type: c.type, quotes: c.quotes, wild: c.wild, layout: c.layout, dedupe: c.dedupe, batch: c.batch, sep: c.sep, sepSpace: c.sepSpace, cols: c.cols } });
+  bCopy.onclick = async () => {
+    if (!out.value) { toast(warn.textContent || 'Nada para copiar'); return; }
+    await copyText(out.value); bCopy.textContent = '✓ Copiado'; setTimeout(() => { bCopy.textContent = 'Copiar'; }, 1300);
+    await saveOpts(cur());
   };
   const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'Enter' && !e.isComposing && e.target.tagName !== 'BUTTON') { e.preventDefault(); e.stopPropagation(); ok(); } };
   document.addEventListener('keydown', onKey, true);

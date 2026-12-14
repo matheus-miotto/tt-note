@@ -763,6 +763,11 @@ body.distraction .cm-gutters { display: none; }
 #sqlBox .sf-btns { display: flex; gap: 8px; margin-top: 12px; } #sqlBox .sf-btns .sp { flex: 1; }
 #sqlBox button { background: var(--bg3); color: var(--fg); border: 1px solid var(--border); border-radius: 4px; padding: 7px 16px; cursor: pointer; font: inherit; }
 #sqlBox button:hover { background: var(--hover); }
+#sqlBox .sf-chips { display: flex; flex: 1; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+#sqlBox button.sf-chip { padding: 3px 12px; min-width: 40px; }
+#sqlBox button.sf-chip.on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+#sqlBox input.sf-other { width: 80px; }
+#sqlBox input.sf-other[hidden] { display: none; }
 #sqlBox button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
 #ctx .spell-sugg { font-weight: 600; }

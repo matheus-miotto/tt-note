@@ -10,7 +10,9 @@ export const FILTER_TYPES = [
   ['between', 'BETWEEN (dois valores)', "col BETWEEN 'a' AND 'b'"],
   ['list', 'Só a lista', "'a', 'b', 'c'"],
 ];
-export const FILTER_DEFAULTS = { quotes: 'auto', wild: 'both', layout: 'line', dedupe: true, batch: 0, cols: {} };
+export const FILTER_DEFAULTS = { quotes: 'auto', wild: 'both', layout: 'line', dedupe: true, batch: 0, sep: ',', sepSpace: true, cols: {} };
+// separadores prontos do tipo "Só a lista" (no IN o SQL exige vírgula)
+export const LIST_SEPARATORS = [',', '/', ';', '|', '-'];
 
 const unquote = (s) => {
   s = s.trim().replace(/,$/, '').trim();
@@ -44,7 +46,8 @@ export function buildFilter(type, text, o = {}) {
   const colName = col || 'coluna';
 
   if (type === 'list') {
-    return { text: vals.map(lit).join(multi ? '\n, ' : ', '), warn };
+    const sep = String(opt.sep ?? ','); const gap = opt.sepSpace ? ' ' : '';
+    return { text: vals.map(lit).join(multi ? '\n' + sep + gap : sep + gap), warn };
   }
   if (type === 'in' || type === 'notin') {
     const kw = type === 'in' ? 'IN' : 'NOT IN';
