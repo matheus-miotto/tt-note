@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.61.2",
+    "date": "2026-12-15",
+    "items": [
+      {
+        "tipo": "correção",
+        "texto": "versão de teste da atualização automática pelo GitHub (sem mudanças no uso do app)"
+      }
+    ]
+  },
+  {
     "version": "1.61.1",
     "date": "2026-12-15",
     "items": [

@@ -3,6 +3,9 @@
 Formato da versão: `1.{melhorias}.{ajustes}` — melhoria = funcionalidade nova (zera os ajustes); ajuste = correção.
 Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 
+## 1.61.2 — 2026-12-15
+- **Correção:** versão de teste da atualização automática pelo GitHub (sem mudanças no uso do app)
+
 ## 1.61.1 — 2026-12-15
 - **Correção:** a atualização pelo GitHub não achava o instalador na Release (o GitHub troca espaços por pontos no nome dos arquivos)
 
