@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.61.1",
+    "date": "2026-12-15",
+    "items": [
+      {
+        "tipo": "correção",
+        "texto": "a atualização pelo GitHub não achava o instalador na Release (o GitHub troca espaços por pontos no nome dos arquivos)"
+      }
+    ]
+  },
+  {
     "version": "1.61.0",
     "date": "2026-12-15",
     "items": [

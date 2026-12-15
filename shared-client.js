@@ -173,8 +173,9 @@ async function ghLatest() {
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('versão inválida na Release (' + j.tag_name + ')');
   const assets = Array.isArray(j.assets) ? j.assets : [];
   const name = `TT Note Setup ${version}.exe`;
-  const exe = assets.find((a) => a.name === name);
-  const sum = assets.find((a) => a.name === name + '.sha256');
+  const nm = (x) => String(x).replace(/ /g, '.'); // o GitHub troca espaços por pontos no nome dos arquivos enviados
+  const exe = assets.find((a) => nm(a.name) === nm(name));
+  const sum = assets.find((a) => nm(a.name) === nm(name) + '.sha256');
   if (!exe || !sum) throw new Error('a Release não tem o instalador e o .sha256');
   if (!ghHostOk(exe.browser_download_url) || !ghHostOk(sum.browser_download_url)) throw new Error('endereço do instalador fora do GitHub');
   const sr = await fetch(sum.browser_download_url, { headers: { 'User-Agent': 'TT-Note-updater' }, signal: AbortSignal.timeout(15000) });

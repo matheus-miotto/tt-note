@@ -56,7 +56,7 @@ function notes() {
   for (const f of [sha, exe]) { // o .sha256 primeiro: o app só enxerga a Release completa quando o instalador (último) chega
     const buf = fs.readFileSync(f);
     process.stdout.write(`Enviando ${path.basename(f)} (${(buf.length / 1048576).toFixed(1)} MB)… `);
-    const r = await fetch(`${up}?name=${encodeURIComponent(path.basename(f))}`, { method: 'POST', headers: head({ 'Content-Type': 'application/octet-stream' }), body: buf });
+    const r = await fetch(`${up}?name=${encodeURIComponent(path.basename(f).replace(/ /g, '.'))}`, { method: 'POST', headers: head({ 'Content-Type': 'application/octet-stream' }), body: buf });
     if (r.status !== 201) { console.log('falhou'); die(`envio recusado (HTTP ${r.status}): ${(await r.text()).slice(0, 300)}. A Release ${tag} ficou criada; apague-a no GitHub e rode de novo.`); }
     console.log('ok');
   }
