@@ -1,6 +1,6 @@
 {
   "name": "tt-note",
-  "version": "1.60.0",
+  "version": "1.61.0",
   "description": "Editor pessoal: Sublime Text + Obsidian",
   "main": "main.js",
   "private": true,
@@ -10,6 +10,7 @@
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-packager . \"TT Note\" --platform=win32 --arch=x64 --out=release --overwrite --icon=assets/icon.ico --ignore=\"^/(node_modules|src|release|tools|README.md)|\\.(zip|rar|7z|log)$\"",
     "installer": "npm run build && electron-packager . \"TT Note\" --platform=win32 --arch=x64 --out=release-build --overwrite --icon=assets/icon.ico --ignore=\"^/(node_modules|src|release|installer|tools|README.md|CHANGELOG.md|support.config.json)|\\.(zip|rar|7z|log)$\" && node tools/slim.js \"release-build/TT Note-win32-x64\" && node tools/harden.js \"release-build/TT Note-win32-x64\" && electron-builder --prepackaged \"release-build/TT Note-win32-x64\" --win nsis && node tools/hash.js",
+    "publicar": "node tools/publicar.js",
     "melhoria": "node tools/version.js melhoria",
     "ajuste": "node tools/version.js ajuste",
     "versao": "node tools/version.js",

@@ -158,9 +158,35 @@ function ulog(...a) {
   } catch { /* sem registro */ }
   try { require('./debuglog').log('atualização', a.join(' ')); } catch { /* sem debug */ }
 }
-// Consulta todos os servidores e fica com a versão mais nova publicada em qualquer um
+// Fonte extra: as Releases do repositório no GitHub (instalador + .sha256 publicados por "npm run publicar").
+// Vale para quem não está em nenhum servidor compartilhado; o servidor, quando tem a mesma versão, continua sendo preferido (mais rápido).
+const GH_REPO = 'matheus-miotto/tt-note';
+const ghApi = () => (!app.isPackaged && process.env.TT_UPDATE_GITHUB_API) || 'https://api.github.com'; // (o endereço de teste só vale fora do app instalado)
+const ghHostOk = (u) => { try { const x = new URL(u); if (!app.isPackaged && process.env.TT_UPDATE_GITHUB_API) return true; return x.protocol === 'https:' && (x.host === 'github.com' || x.host.endsWith('.githubusercontent.com')); } catch { return false; } };
+async function ghLatest() {
+  const h = { Accept: 'application/vnd.github+json', 'User-Agent': 'TT-Note-updater' };
+  const r = await fetch(`${ghApi()}/repos/${GH_REPO}/releases/latest`, { headers: h, signal: AbortSignal.timeout(15000) });
+  if (r.status === 404) return { none: true };
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  const version = String(j.tag_name || '').replace(/^v/i, '');
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('versão inválida na Release (' + j.tag_name + ')');
+  const assets = Array.isArray(j.assets) ? j.assets : [];
+  const name = `TT Note Setup ${version}.exe`;
+  const exe = assets.find((a) => a.name === name);
+  const sum = assets.find((a) => a.name === name + '.sha256');
+  if (!exe || !sum) throw new Error('a Release não tem o instalador e o .sha256');
+  if (!ghHostOk(exe.browser_download_url) || !ghHostOk(sum.browser_download_url)) throw new Error('endereço do instalador fora do GitHub');
+  const sr = await fetch(sum.browser_download_url, { headers: { 'User-Agent': 'TT-Note-updater' }, signal: AbortSignal.timeout(15000) });
+  if (!sr.ok) throw new Error('não consegui ler o .sha256 (HTTP ' + sr.status + ')');
+  const m = /^([0-9a-f]{64})\b/i.exec((await sr.text()).trim());
+  if (!m) throw new Error('.sha256 inválido');
+  return { version, size: exe.size, sha256: m[1].toLowerCase(), url: exe.browser_download_url };
+}
+// Consulta todos os servidores (e o GitHub) e fica com a versão mais nova publicada em qualquer um
 async function checkUpdate() {
-  if (!conns.size) return { ok: false, error: 'Entre em um servidor (☁ Compartilhado) para verificar atualizações' };
+  const useGh = !(hooks.cfg && hooks.cfg().updateFromGithub === false);
+  if (!conns.size && !useGh) return { ok: false, error: 'Entre em um servidor (☁ Compartilhado) para verificar atualizações' };
   const cur = app.getVersion();
   let best = null; let anyOk = false; let lastErr = '';
   for (const c of conns.values()) {
@@ -170,6 +196,15 @@ async function checkUpdate() {
     anyOk = true;
     ulog(`consulta: ${hostOf(c.url)} tem a versão ${r.j.version || '(nenhuma)'}${r.j.size ? ' (' + mb(r.j.size) + ')' : ''} · ${Date.now() - t0} ms`);
     if (r.j.version && (!best || cmpVer(r.j.version, best.version) > 0)) best = { version: r.j.version, size: r.j.size, sha256: r.j.sha256, conn: c.id };
+  }
+  if (useGh) {
+    const t0 = Date.now();
+    try {
+      const g = await ghLatest();
+      anyOk = true;
+      ulog(`consulta: GitHub tem a versão ${g.version || '(nenhuma)'}${g.size ? ' (' + mb(g.size) + ')' : ''} · ${Date.now() - t0} ms`);
+      if (g.version && (!best || cmpVer(g.version, best.version) > 0)) best = { version: g.version, size: g.size, sha256: g.sha256, conn: 'github', url: g.url };
+    } catch (e) { lastErr = lastErr || 'Não consegui consultar o GitHub: ' + (e.cause && e.cause.code ? e.cause.code : e.message); ulog('consulta: GitHub falhou: ' + (e.cause && e.cause.code ? e.cause.code : e.message)); }
   }
   if (!anyOk) return { ok: false, error: lastErr };
   if (!best) return { ok: true, available: false, current: cur, none: true };
@@ -206,7 +241,9 @@ async function downloadUpdateRaw(opts) {
   const inf = await checkUpdate();
   if (!inf.ok) return inf;
   if (!inf.available) return { ok: false, error: `Você já está na versão mais nova (${inf.current})` };
-  const c = conns.get(inf.conn);
+  const gh = inf.conn === 'github';
+  const c = gh ? { url: inf.url, token: '' } : conns.get(inf.conn);
+  if (!c) return { ok: false, error: 'A conexão com o servidor dessa atualização não existe mais. Verifique de novo.' };
   const dir = path.join(app.getPath('temp'), 'TT Note Update');
   fs.mkdirSync(dir, { recursive: true });
   const dest = path.join(dir, `TT Note Setup ${inf.version}.exe`);
@@ -219,10 +256,10 @@ async function downloadUpdateRaw(opts) {
       if (same) { ulog(`download: a versão ${inf.version} já estava baixada e confere; nada a baixar`); return { ok: true, file: dest, version: inf.version, already: true }; }
     }
   } catch { /* baixa de novo */ }
-  const url = c.url + '/api/app/download';
-  const auth = { Authorization: 'Bearer ' + c.token };
+  const url = gh ? inf.url : c.url + '/api/app/download';
+  const auth = gh ? { 'User-Agent': 'TT-Note-updater' } : { Authorization: 'Bearer ' + c.token };
   const t0 = Date.now();
-  ulog(`download: começando a versão ${inf.version} de ${hostOf(c.url)} (esperado ${inf.size ? mb(inf.size) : '?'}) para ${dest}`);
+  ulog(`download: começando a versão ${inf.version} de ${gh ? 'GitHub' : hostOf(c.url)} (esperado ${inf.size ? mb(inf.size) : '?'}) para ${dest}`);
   let total = inf.size || 0;
   const prog = { got: 0, win: [] }; // janela para calcular a velocidade
   const report = (extra) => {

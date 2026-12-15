@@ -2650,7 +2650,7 @@ function showUpdateButton(info) {
   const mb = info.size ? ` (${Math.round(info.size / 1048576)} MB)` : '';
   b.classList.remove('ready');
   b.textContent = tr('⬇ Baixar {0}', info.version) + mb;
-  b.title = tr('Nova versão {0} no servidor (você está na {1}). Clique para BAIXAR: o app continua aberto. Depois aparece o botão para instalar, quando você quiser. Botão direito esconde.', info.version, info.current);
+  b.title = tr('Nova versão {0} disponível (você está na {1}). Clique para BAIXAR: o app continua aberto. Depois aparece o botão para instalar, quando você quiser. Botão direito esconde.', info.version, info.current);
   b.dataset.label = b.textContent;
   b.dataset.mode = 'download';
   b.hidden = false;
@@ -2715,7 +2715,7 @@ async function autoUpdateTick(force) {
 async function updateCheckFlow() {
   const i = await api.updateCheck();
   if (!i.ok) return toast(t(i.error));
-  if (i.none) return toast('O servidor ainda não tem nenhuma atualização publicada.');
+  if (i.none) return toast('Ainda não há nenhuma atualização publicada.');
   if (!i.available) { $('updBtn').hidden = true; return toast(tr('Você já está na versão mais nova ({0}).', i.current)); }
   showUpdateButton(i);
   toast(updReady && updReady.version === i.version ? tr('A versão {0} já está baixada: use o botão verde "Instalar e reiniciar" quando quiser.', i.version) : tr('Versão {0} disponível: use o botão ⬇ Baixar no canto superior direito.', i.version));
@@ -3802,7 +3802,7 @@ const COMMANDS = {
   themeNext: ['Tema: alternar para o próximo', '', () => { const i = THEMES.findIndex((x) => x.id === themeById(settings.theme).id); setSetting('theme', THEMES[(i + 1) % THEMES.length].id); }],
   toggleImgCap: ['Nome (legenda) embaixo das imagens: mostrar/esconder nesta aba', '', toggleImgCaption],
   translate: ['Traduzir o texto selecionado', '', () => { if (active && view && !active.srv && !isCanvas(active)) translateEditorSel(view); else toast('Selecione um texto no editor para traduzir.'); }],
-  updateCheck: ['Atualização do app: verificar no servidor', '', updateCheckFlow],
+  updateCheck: ['Atualização do app: verificar (servidor e GitHub)', '', updateCheckFlow],
   updatePublish: ['Atualização do app: publicar um instalador no servidor (administrador)', '', updatePublishFlow],
   updateLog: ['Atualização do app: abrir o registro (log) de envio e download', '', () => api.updateOpenLog()],
   serverAddress: ['Servidor neste computador: mostrar o endereço para entrar', '', serverAddressFlow],
@@ -4340,12 +4340,13 @@ function menuDefs() {
       { head: 'Aplicativo' },
       tog('Manter na bandeja ao fechar (notas e Ctrl+Alt+N seguem ativos)', 'keepInTray', false),
       tog('Atualização do app: baixar sozinha (só instala quando eu clicar)', 'autoUpdate', true),
+      tog('Atualização do app: procurar também no GitHub (não precisa de servidor)', 'updateFromGithub', true),
       tog('Compartilhado: avisar no Windows quando me mencionarem ou responderem', 'notifyMentions', false),
       { label: 'Aceleração de vídeo (desligar economiza ~50 MB de memória; vale ao reabrir o app)', checked: isOn('hardwareAcceleration', true), run: () => { const on = !isOn('hardwareAcceleration', true); setSetting('hardwareAcceleration', on); toast(on ? 'Aceleração de vídeo ligada: vale quando você abrir o app de novo' : 'Aceleração de vídeo desligada: economiza memória; vale quando você abrir o app de novo'); } },
     ],
     Ajuda: [
       { head: 'Atualizações' },
-      c('news', 'Novidades…'), c('updateCheck', 'Verificar atualização do app (pelo servidor)'), c('updatePublish', 'Publicar instalador no servidor… (administrador)'),
+      c('news', 'Novidades…'), c('updateCheck', 'Verificar atualização do app (servidor e GitHub)'), c('updatePublish', 'Publicar instalador no servidor… (administrador)'),
       { head: 'Solução de problemas' },
       tog('Modo debug (grava os registros de erros em arquivo até você desligar)', 'debugMode', false),
       { label: 'Abrir a pasta dos registros de debug', run: () => api.debugOpen('dir') },

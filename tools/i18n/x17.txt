@@ -23,3 +23,8 @@ Juntar (desfazer a separação por títulos)§Join (undo the split by headings)�
 Ver o arquivo inteiro§Show the whole file§Ver el archivo completo
 Sem vínculo§Unlinked§Sin vínculo
 Este arquivo não tem títulos com um "#"§This file has no headings with a single "#"§Este archivo no tiene títulos con un solo "#"
+Nova versão {0} disponível (você está na {1}). Clique para BAIXAR: o app continua aberto. Depois aparece o botão para instalar, quando você quiser. Botão direito esconde.§New version {0} available (you are on {1}). Click to DOWNLOAD: the app stays open. Then a button to install appears, whenever you like. Right-click hides it.§Nueva versión {0} disponible (estás en la {1}). Haz clic para DESCARGAR: la aplicación sigue abierta. Después aparece el botón para instalar, cuando quieras. Clic derecho lo oculta.
+Ainda não há nenhuma atualização publicada.§No update has been published yet.§Aún no hay ninguna actualización publicada.
+Verificar atualização do app (servidor e GitHub)§Check for app update (server and GitHub)§Buscar actualización de la aplicación (servidor y GitHub)
+Atualização do app: verificar (servidor e GitHub)§App update: check (server and GitHub)§Actualización de la aplicación: buscar (servidor y GitHub)
+Atualização do app: procurar também no GitHub (não precisa de servidor)§App update: also look on GitHub (no server needed)§Actualización de la aplicación: buscar también en GitHub (no necesita servidor)

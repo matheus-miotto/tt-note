@@ -3,6 +3,11 @@
 Formato da versão: `1.{melhorias}.{ajustes}` — melhoria = funcionalidade nova (zera os ajustes); ajuste = correção.
 Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 
+## 1.61.0 — 2026-12-15
+- **Novo:** atualização automática pelo GitHub: o app procura a versão nova nas Releases do repositório, baixa em segundo plano, confere o SHA-256 e instala quando você clicar (não precisa de servidor compartilhado)
+- **Melhoria:** novo comando npm run publicar cria a Release no GitHub com o instalador
+- **Melhoria:** opção em Preferências para procurar atualização também no GitHub
+
 ## 1.60.0 — 2026-12-14
 - **Novo:** Separar por títulos (#): pelo botão direito num .md, cada título vira um item embaixo do arquivo e o editor mostra só aquele trecho; o texto solto fica em Sem vínculo. É só visualização, nada é criado no Windows
 

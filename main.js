@@ -66,6 +66,7 @@ const DEFAULTS = {
   hardwareAcceleration: true, // false = sem placa de vídeo (menos memória; vale ao reabrir o app)
   autoUpdate: true, // verifica e baixa a atualização sozinho; só instala quando você clicar
   autoUpdateDelayMs: 20000,
+  updateFromGithub: true, // também procura a versão nova nas Releases do GitHub (sem precisar de servidor compartilhado)
   drawWhitespace: 'selection',
   spellcheck: true,
   noteHotkey: 'Control+Alt+N',
@@ -226,7 +227,7 @@ app.whenReady().then(() => {
   try { const c = readCfg(); mainlang.setLang(c.language || mainlang.detect(app.getLocale())); } catch { /* idioma padrão */ }
   // nada das notas compartilhadas (imagens, arquivos) fica guardado neste PC: limpa o cache de rede ao abrir e ao fechar
   try { require('electron').session.defaultSession.clearCache().catch(() => {}); } catch { /* sem cache a limpar */ }
-  createWindow(); startNotes(); require('./shared-client').init({ quit: quitApp }); require('./server-manager').init();
+  createWindow(); startNotes(); require('./shared-client').init({ quit: quitApp, cfg: readCfg }); require('./server-manager').init();
   setTimeout(() => require('./server-manager').restartIfStale().catch(() => {}), 4000); // se o servidor deste PC estiver rodando com código mais antigo que o app (ex.: depois de atualizar), reinicia com o novo
 });
 app.on('window-all-closed', () => { if (!quitting && readCfg().keepInTray) return; app.quit(); });

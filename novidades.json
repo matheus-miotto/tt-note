@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.61.0",
+    "date": "2026-12-15",
+    "items": [
+      {
+        "tipo": "novo",
+        "texto": "atualização automática pelo GitHub: o app procura a versão nova nas Releases do repositório, baixa em segundo plano, confere o SHA-256 e instala quando você clicar (não precisa de servidor compartilhado)"
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "novo comando npm run publicar cria a Release no GitHub com o instalador"
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "opção em Preferências para procurar atualização também no GitHub"
+      }
+    ]
+  },
+  {
     "version": "1.60.0",
     "date": "2026-12-14",
     "items": [
