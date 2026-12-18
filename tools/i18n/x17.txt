@@ -32,3 +32,4 @@ Pré-visualizar etiqueta (layout DevMaster/Argox)§Preview label (DevMaster/Argo
 Etiquetas§Labels§Etiquetas
 Preview disponível apenas para Markdown (ou para um layout de etiqueta).§Preview is only available for Markdown (or a label layout).§La vista previa solo está disponible para Markdown (o un diseño de etiqueta).
 Ajuda: fontes, tamanhos e códigos (só uma consulta)§Help: fonts, sizes and codes (reference only)§Ayuda: fuentes, tamaños y códigos (solo consulta)
+✕ Desmarcar§✕ Deselect§✕ Quitar selección

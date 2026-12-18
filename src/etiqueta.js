@@ -343,7 +343,8 @@ export function renderLabelPreview(box, text, ctx) {
     const size = el('input', 'etq-size'); size.type = 'text'; size.placeholder = 'tam.'; size.size = 5; size.title = 'Tamanho só deste item. Digite os pontos (7 → 9:A07, 10 → 9:A10) ou um fator abaixo de 4 (1,5 = uma vez e meia o tamanho atual) e aperte Enter. O código do layout é trocado.';
     size.onkeydown = (e) => { if (e.key !== 'Enter') return; e.preventDefault(); const c = box.__etq.cur; const o = c.lay.objs.find((x) => x.line === box.__etq.sel); if (!o || o.kind !== 'texto') return; const nf = fontFromInput(o.font, size.value); size.classList.toggle('bad', !nf); if (nf) size.value = String(+nf.slice(3)); if (nf && nf !== o.font) c.ctx.setFont && c.ctx.setFont(o.line, nf); };
     size.oninput = () => size.classList.remove('bad');
-    pos.append(posTxt, fMinus, fPlus, size);
+    const desel = el('button', 'etq-btn etq-fbtn', '✕ Desmarcar'); desel.title = 'Tira a seleção do item (ou clique num espaço vazio da etiqueta, ou aperte Esc)'; desel.onclick = () => deselect();
+    pos.append(posTxt, fMinus, fPlus, size, desel);
     const wrap = el('div', 'etq-svg'); wrap.tabIndex = 0;
     const warn = el('div', 'etq-warn');
     const det = el('details', 'etq-data'); det.open = true;
@@ -382,7 +383,7 @@ export function renderLabelPreview(box, text, ctx) {
       inp.oninput = () => { const c = cur(); c.st.row[f] = inp.value; c.save(); c.refresh(); };
       lab.append(inp); grid.append(lab);
     }
-    ui = box.__etq = { sig, title, bCols, adj, adjLbl, wrap, warn, pos, posTxt, fMinus, fPlus, size, sel: 0, cur: null, text };
+    ui = box.__etq = { sig, title, bCols, adj, adjLbl, wrap, warn, pos, posTxt, fMinus, fPlus, size, desel, sel: 0, cur: null, text };
     wrap.addEventListener('pointerdown', (e) => onDown(e));
     wrap.addEventListener('keydown', (e) => onKey(e));
   }
@@ -434,6 +435,7 @@ export function renderLabelPreview(box, text, ctx) {
     ui.posTxt.textContent = o ? `Linha ${o.line} · Y ${o.y.toFixed(2)} cm · X ${o.x.toFixed(2)} cm${o.kind === 'texto' ? ` · fonte ${o.font}${ft && ft.known ? ' (' + ft.pt + ' pt)' : ''}` : ''}` : 'Clique num item para selecionar; arraste para mover.';
     ui.fMinus.hidden = ui.fPlus.hidden = !(o && o.kind === 'texto' && stepFont(o.font, 1));
     ui.size.hidden = !(o && o.kind === 'texto');
+    ui.desel.hidden = !o;
     if (ft && document.activeElement !== ui.size) ui.size.value = ft.known ? String(ft.pt).replace('.', ',') : '';
     ui.warn.textContent = '';
     ui.warn.hidden = !warns.length;
@@ -442,7 +444,7 @@ export function renderLabelPreview(box, text, ctx) {
 
   // clicar = selecionar (e ir à linha); arrastar = mudar Y e X (cm, passo de 0,01) direto no código do layout, ao vivo
   function onDown(e) {
-    const t = e.target.closest && e.target.closest('.etq-hit, .etq-el'); if (!t) return;
+    const t = e.target.closest && e.target.closest('.etq-hit, .etq-el'); if (!t) { if (ui.sel && !(e.target.closest && e.target.closest('input, button'))) deselect(); return; }
     const c = box.__etq.cur;
     const line = +t.dataset.line; const svg = ui.wrap.querySelector('svg');
     const o = c.lay.objs.find((x) => x.line === line); if (!o) return;
@@ -463,7 +465,9 @@ export function renderLabelPreview(box, text, ctx) {
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
     box.__etq.cur.refresh();
   }
+  function deselect() { box.__etq.sel = 0; box.__etq.cur.refresh(); }
   function onKey(e) {
+    if (e.key === 'Escape' && ui.sel) { e.preventDefault(); deselect(); return; }
     if (!ui.sel || !/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return;
     const c = box.__etq.cur; const o = c.lay.objs.find((x) => x.line === ui.sel); if (!o) return;
     e.preventDefault();

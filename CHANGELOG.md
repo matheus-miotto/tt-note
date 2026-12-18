@@ -3,6 +3,9 @@
 Formato da versão: `1.{melhorias}.{ajustes}` — melhoria = funcionalidade nova (zera os ajustes); ajuste = correção.
 Gerado a partir de `novidades.json` (a lista que o app mostra em "Novidades").
 
+## 1.62.1 — 2026-12-18
+- **Correção:** na prévia de etiquetas não dava para desmarcar o item; agora há o botão ✕ Desmarcar, o clique num espaço vazio da etiqueta e a tecla Esc
+
 ## 1.62.0 — 2026-12-18
 - **Novo:** pré-visualizador de etiquetas (layout DevMaster/Argox PPLA): desenha a etiqueta em escala real com dados de exemplo, calcula os trechos em C#, desenha Code 128, mostra 1 ou 3 lado a lado e avisa de sobreposição ou texto fora da borda; aparece só na aba em que você pediu (Ferramentas → Etiquetas) e também funciona em layout salvo como .md
 - **Novo:** etiquetas: arrastar um item muda o código do layout ao vivo, com área de clique maior, setas para ajuste fino, barra com Y, X e fonte do item e botão Copiar layout para colar no DevMaster

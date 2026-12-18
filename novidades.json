@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.62.1",
+    "date": "2026-12-18",
+    "items": [
+      {
+        "tipo": "correção",
+        "texto": "na prévia de etiquetas não dava para desmarcar o item; agora há o botão ✕ Desmarcar, o clique num espaço vazio da etiqueta e a tecla Esc"
+      }
+    ]
+  },
+  {
     "version": "1.62.0",
     "date": "2026-12-18",
     "items": [
