@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.62.0",
+    "date": "2026-12-18",
+    "items": [
+      {
+        "tipo": "novo",
+        "texto": "pré-visualizador de etiquetas (layout DevMaster/Argox PPLA): desenha a etiqueta em escala real com dados de exemplo, calcula os trechos em C#, desenha Code 128, mostra 1 ou 3 lado a lado e avisa de sobreposição ou texto fora da borda; aparece só na aba em que você pediu (Ferramentas → Etiquetas) e também funciona em layout salvo como .md"
+      },
+      {
+        "tipo": "novo",
+        "texto": "etiquetas: arrastar um item muda o código do layout ao vivo, com área de clique maior, setas para ajuste fino, barra com Y, X e fonte do item e botão Copiar layout para colar no DevMaster"
+      },
+      {
+        "tipo": "novo",
+        "texto": "etiquetas: tamanho da letra só de um item, com A− / A+ ou digitando os pontos (10 vira 9:A10) ou um fator (1,5 sobre 7 pt vira 9:A11); o código do layout é trocado; no painel há uma lista de ajuda com as fontes, os tamanhos, a rotação e os tipos de código de barras (clicar num tamanho aplica no texto selecionado)"
+      }
+    ]
+  },
+  {
     "version": "1.61.2",
     "date": "2026-12-15",
     "items": [

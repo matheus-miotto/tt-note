@@ -28,3 +28,7 @@ Ainda não há nenhuma atualização publicada.§No update has been published ye
 Verificar atualização do app (servidor e GitHub)§Check for app update (server and GitHub)§Buscar actualización de la aplicación (servidor y GitHub)
 Atualização do app: verificar (servidor e GitHub)§App update: check (server and GitHub)§Actualización de la aplicación: buscar (servidor y GitHub)
 Atualização do app: procurar também no GitHub (não precisa de servidor)§App update: also look on GitHub (no server needed)§Actualización de la aplicación: buscar también en GitHub (no necesita servidor)
+Pré-visualizar etiqueta (layout DevMaster/Argox)§Preview label (DevMaster/Argox layout)§Vista previa de etiqueta (diseño DevMaster/Argox)
+Etiquetas§Labels§Etiquetas
+Preview disponível apenas para Markdown (ou para um layout de etiqueta).§Preview is only available for Markdown (or a label layout).§La vista previa solo está disponible para Markdown (o un diseño de etiqueta).
+Ajuda: fontes, tamanhos e códigos (só uma consulta)§Help: fonts, sizes and codes (reference only)§Ayuda: fuentes, tamaños y códigos (solo consulta)

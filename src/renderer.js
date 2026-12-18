@@ -35,6 +35,7 @@ import { autoWrapExt, rulerExt, reflowText, wrapLine } from './autowrap.js';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { openSupport, supportAvailable } from './support.js';
 import { openTranslate } from './translate-ui.js';
+import { isLabelLayout, renderLabelPreview } from './etiqueta.js';
 import { initLang, setLang, onLang, getLang, locale, t as tr, openLangPicker, flagHtml } from './i18n.js';
 
 const minimapComp = new Compartment();
@@ -2055,10 +2056,37 @@ async function exportGuide(kind) {
 /* ───────────── preview ───────────── */
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// Pré-visualização de etiqueta: vale só para as guias em que você pediu (Ferramentas → Etiquetas); não aparece nas outras abas.
+const labelTabs = new Set();
+let labelShown = false; // o painel foi aberto por causa de uma etiqueta (e some quando você troca para uma guia comum)
+const isLayoutDoc = (t) => !!t && !isCanvas(t) && !t.srv && !!view && isLabelLayout(view.state.doc.toString());
+function toggleLabelPreview() {
+  const box = $('preview');
+  if (!active) return;
+  if (!isLayoutDoc(active)) return toast('Esta guia não parece um layout de etiqueta (precisa ter Largura, Altura e linhas Texto/CodBarras).');
+  if (labelTabs.has(active) && !box.hidden) { labelTabs.delete(active); box.hidden = true; labelShown = false; return; }
+  labelTabs.add(active);
+  if (box.hidden) { box.hidden = false; labelShown = true; }
+  renderPreview();
+}
 function renderPreview() {
   const box = $('preview');
-  if (box.hidden) return;
-  if (!active || !isMd(active.path)) { box.textContent = 'Preview disponível apenas para Markdown.'; return; }
+  if (box.hidden) {
+    if (active && labelTabs.has(active) && isLayoutDoc(active)) { box.hidden = false; labelShown = true; } // voltou para uma guia em que você pediu a prévia: reabre
+    else { labelShown = false; return; }
+  }
+  if (active && isLayoutDoc(active)) { // layout de etiqueta (DevMaster/Argox): desenha a etiqueta em escala real
+    if (!labelTabs.has(active) && labelShown) { box.hidden = true; labelShown = false; return; } // painel aberto por outra guia de etiqueta: aqui fica fechado
+    const doc = view.state.doc.toString();
+    const goto = (line) => { const l = view.state.doc.line(Math.min(Math.max(1, line), view.state.doc.lines)); view.dispatch({ selection: { anchor: l.from, head: l.to }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) }); };
+    const moveTo = (line, y, x) => { const l = view.state.doc.line(line); const nt = l.text.replace(/^(\s*\w+\s*=\s*)[^^]*\^[^^]*/, `$1${y}^${x}`); if (nt !== l.text) { view.dispatch({ changes: { from: l.from, to: l.to, insert: nt }, userEvent: 'input.etiqueta' }); renderPreview(); } };
+    const setFont = (line, font) => { const l = view.state.doc.line(line); const nt = l.text.replace(/^((?:[^^]*\^){5})[^^]*/, `$1${font}`); if (nt !== l.text) { view.dispatch({ changes: { from: l.from, to: l.to, insert: nt }, userEvent: 'input.etiqueta' }); renderPreview(); } };
+    renderLabelPreview(box, doc, { key: active.path || active.name || '(sem nome)', goto, moveTo, setFont, copy: () => copyText(view.state.doc.toString()) });
+    return;
+  }
+  if (labelShown) { box.hidden = true; labelShown = false; return; } // veio de uma guia de etiqueta: fecha o painel nas outras guias
+  if (box.classList.contains('etq')) { box.classList.remove('etq'); box.__etq = null; box.textContent = ''; }
+  if (!active || !isMd(active.path)) { box.textContent = 'Preview disponível apenas para Markdown (ou para um layout de etiqueta).'; return; }
   let text = view.state.doc.toString().replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
   text = text.replace(/\[\[([^\]\n]+)\]\]/g, (_m, x) => {
     const [t, alias] = x.split('|');
@@ -3846,7 +3874,8 @@ const COMMANDS = {
   prevTab2: ['Aba anterior (Ctrl+Shift+Tab)', 'ctrl+shift+tab', () => cycleTab(-1)],
   sidebar: ['Mostrar/ocultar barra lateral', 'ctrl+k ctrl+b', () => { toggleEl('sidebar'); $('resizer').hidden = $('sidebar').hidden; }],
   backlinks: ['Mostrar/ocultar backlinks', 'ctrl+k ctrl+r', () => toggleEl('right', renderRight)],
-  preview: ['Mostrar/ocultar preview Markdown', 'ctrl+shift+v', () => toggleEl('preview', renderPreview)],
+  preview: ['Mostrar/ocultar preview Markdown', 'ctrl+shift+v', () => { if (active && !$('preview').hidden) labelTabs.delete(active); toggleEl('preview', renderPreview); }],
+  labelPreview: ['Pré-visualizar etiqueta (layout DevMaster/Argox)', '', toggleLabelPreview],
   graph: ['Visão de grafo', 'ctrl+shift+g', showGraph],
   followLink: ['Abrir [[link]] sob o cursor', 'alt+enter', followLink],
   settings: ['Preferências: abrir settings.json', 'ctrl+,', () => openFile(settingsPath)],
@@ -4309,6 +4338,8 @@ function menuDefs() {
       c('palette', 'Paleta de comandos'),
       { head: 'Build' },
       c('bold', 'Build: rodar este arquivo (Ctrl+B)', { needs: true }), c('buildPickCmd', 'Build com…'), c('buildStopCmd', 'Parar o build'), c('buildNextErr', 'Próximo erro (F4)'), c('buildPrevErr', 'Erro anterior (Shift+F4)'),
+      { head: 'Etiquetas' },
+      c('labelPreview', 'Pré-visualizar etiqueta (layout DevMaster/Argox)'),
       { head: 'Automação' },
       { label: 'Macros', sub: [c('macroRec', 'Gravar / parar (Ctrl+Q)'), c('macroPlayCmd', 'Repetir a última (Ctrl+Shift+Q)'), c('macroSaveCmd', 'Salvar com um nome…'), c('macroRunCmd', 'Executar uma salva…'), c('macroDeleteCmd', 'Apagar uma salva…')] },
       { label: 'Filtro SQL (lista → IN / LIKE…)', sub: [c('sqlFilter', 'Escolher o tipo…'), c('sqlIn', 'IN (direto)'), c('sqlNotIn', 'NOT IN (direto)'), c('sqlLike', 'LIKE (direto)')] },
@@ -4964,5 +4995,5 @@ window.addEventListener('focus', () => {
   } catch (e) { console.error(e); }
   for (const p of await api.launchFiles()) await openPath(p); // arquivos passados pelo Windows ("Abrir com…")
   navReset(); // o histórico de voltar/avançar começa depois de restaurar a sessão
-  window.__tt = { shared, allPins, pinsDebug: () => ({ stored: storedEntries().map((e) => [e.path, e.pins]) }), get view() { return view; }, setSetting, showNews, tabs, panes, selectedTabs, showSideBySide, openBeside, singlePane, reopenClosed, closedStack, setCompare, refreshDiff, gotoDiff, paneOf, stateOf, idx, roots, groups, wrapLine, reflowText, setAutoWrap, wrapWidth, assignTab, findGroup, groupNames, saveGroup, deleteGroup, renderOpenFiles, tabsOfGroup, saveTab, newUntitled, COMMANDS, loadWorkspace, openFile, setLanguage, importSublime, resolveWiki, jumpToFragment, tabName, openWiki, dailyNote, fmtDate, get root() { return root; }, get active() { return active; } };
+  window.__tt = { labelTabs, renderPreview, shared, allPins, pinsDebug: () => ({ stored: storedEntries().map((e) => [e.path, e.pins]) }), get view() { return view; }, setSetting, showNews, tabs, panes, selectedTabs, showSideBySide, openBeside, singlePane, reopenClosed, closedStack, setCompare, refreshDiff, gotoDiff, paneOf, stateOf, idx, roots, groups, wrapLine, reflowText, setAutoWrap, wrapWidth, assignTab, findGroup, groupNames, saveGroup, deleteGroup, renderOpenFiles, tabsOfGroup, saveTab, newUntitled, COMMANDS, loadWorkspace, openFile, setLanguage, importSublime, resolveWiki, jumpToFragment, tabName, openWiki, dailyNote, fmtDate, get root() { return root; }, get active() { return active; } };
 })();
